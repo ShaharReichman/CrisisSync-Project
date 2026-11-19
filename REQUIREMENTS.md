@@ -7,7 +7,7 @@
 
 **Team Members:**
 - Name: Eden Chen Ben Mergi | Student ID: 318568276 | Academic Email: eden.chen.ben.mergi@e.braude.ac.il
-- Name: [Full Name] | Student ID: [ID] | Academic Email: [Email]
+- Name: Nicole Kaplinsky | Student ID: 322469685 | Academic Email: nicole.kaplinsky@e.braude.ac.il
 
 ---
 

@@ -1,0 +1,54 @@
+@startuml
+rectangle "CrisisSync System Boundary" {
+	usecase (Manage Users and System Data) as Manage_Users_and_System_Data
+	usecase (Manage Resource Inventory) as Manage_Resource_Inventory
+	usecase (Open Emergency Incident) as Open_Emergency_Incident
+	usecase (Build Task Tree and Dependencies) as Build_Task_Tree_and_Dependencies
+	usecase (Allocate Resources for Task) as Allocate_Resources_for_Task
+	usecase (Execute Automated Resource Allocation) as Execute_Automated_Resource_Allocation
+	usecase (Monitor Real-Time Incident Status) as Monitor_Real_Time_Incident_Status
+	usecase (Report Task Completion) as Report_Task_Completion
+	usecase (Report Equipment Malfunction) as Report_Equipment_Malfunction
+	usecase (Close Incident and Settlement) as Close_Incident_and_Settlement
+	usecase (Validate No Circular Dependencies) as Validate_No_Circular_Dependencies
+	usecase (Check Resource Availability & Concurrency Control) as Check_Resource_Availability___Concurrency_Control
+	usecase (Process External Billing) as Process_External_Billing
+	usecase (Generate System Reports) as Generate_System_Reports
+	usecase (Handle Resource Allocation Conflict) as Handle_Resource_Allocation_Conflict
+	usecase (Handle Billing Rejection) as Handle_Billing_Rejection
+	usecase (Cancel Incident/Task) as Cancel_Incident_Task
+	usecase (Report Shift and Readiness) as Report_Shift_and_Readiness
+	usecase (View Incident History/ Audit log) as View_Incident_History__Audit_log
+}
+actor  :System Administrator: as System_Administrator
+actor  :Dispatcher:
+actor  :Field Commander: as Field_Commander
+actor  :Field Crew Member: as Field_Crew_Member
+actor  :Billing and Settlement System: as Billing_and_Settlement_System
+actor  :Timer / Scheduler: as Timer___Scheduler
+actor  :Logistics and Resources Officer: as Logistics_and_Resources_Officer
+Manage_Users_and_System_Data -- System_Administrator
+Open_Emergency_Incident -- Dispatcher
+Build_Task_Tree_and_Dependencies -- Dispatcher
+Allocate_Resources_for_Task -- Dispatcher
+Execute_Automated_Resource_Allocation -- Dispatcher
+Monitor_Real_Time_Incident_Status -- Dispatcher
+Close_Incident_and_Settlement -- Dispatcher
+Monitor_Real_Time_Incident_Status -- Field_Commander
+Report_Task_Completion -- Field_Commander
+Report_Equipment_Malfunction -- Field_Commander
+Monitor_Real_Time_Incident_Status -- Field_Crew_Member
+Report_Equipment_Malfunction -- Field_Crew_Member
+Build_Task_Tree_and_Dependencies ..> Validate_No_Circular_Dependencies : «include»
+Allocate_Resources_for_Task ..> Check_Resource_Availability___Concurrency_Control : «include»
+Close_Incident_and_Settlement ..> Process_External_Billing : «include»
+Billing_and_Settlement_System -- Process_External_Billing
+Logistics_and_Resources_Officer -- Manage_Resource_Inventory
+System_Administrator -- Generate_System_Reports
+Timer___Scheduler -- Generate_System_Reports
+Allocate_Resources_for_Task <.. Handle_Resource_Allocation_Conflict : <<Extend>>  
+Close_Incident_and_Settlement <.. Handle_Billing_Rejection : <<Extend>>  
+Cancel_Incident_Task -- Dispatcher
+Field_Crew_Member -- Report_Shift_and_Readiness
+System_Administrator -- View_Incident_History__Audit_log
+@enduml

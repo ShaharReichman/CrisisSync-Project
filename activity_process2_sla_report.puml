@@ -1,0 +1,69 @@
+@startuml
+title Process 2 - Generate and View SLA Report
+
+|System Administrator|
+start
+if (Report trigger?) then
+  -> [on-demand];
+  :Select a previous month and request SLA report;
+else
+  |Timer / Scheduler|
+  -> [scheduled];
+  :Trigger monthly SLA report (1st of month 00:05, or on restart if missed);
+endif
+
+|ReportController|
+:Receive report request (report type, month);
+if (Requested by a user?) then
+  -> [yes];
+  :Check requesting user role;
+  if (User is System Administrator?) then
+    -> [no];
+    :Reject request (Access denied);
+    stop
+  else
+    -> [yes];
+    :Validate selected month;
+    if (Selected month is before current month?) then
+      -> [no];
+      :Reject request (Only previous months can be selected);
+      stop
+    else
+      -> [yes];
+      :Set reporting month to selected month;
+    endif
+  endif
+else
+  -> [no];
+  :Set reporting month to previous calendar month;
+endif
+
+if (Report for this month already stored?) then
+  -> [yes];
+  :Load stored report;
+else
+  -> [no];
+  :Select generator for requested report type;
+  |SLAReportGenerator|
+  :Collect incidents closed in reporting month (exclude Cancelled and incidents without Completed tasks);
+  fork
+    :Calculate average elapsed time per incident type;
+  fork again
+    :Count included incidents per incident type;
+  end fork
+  :Build SLA report grouped by incident type;
+  |ReportController|
+  :Store report (exactly one per report type and month);
+endif
+
+if (Requested by a user?) then
+  -> [yes];
+  |System Administrator|
+  :View SLA report;
+else
+  -> [no];
+  |ReportController|
+  :Keep report available for System Administrator;
+endif
+stop
+@enduml

@@ -44,8 +44,8 @@ public class ClientController {
     private void registerListeners() {
         client.onPush(EquipmentAction.EQUIPMENT_UPDATED_PUSH, envelope -> {
             List<Equipment> updatedList = extractEquipmentList(envelope);
-            String info = (envelope.message() != null && !envelope.message().isBlank())
-                    ? envelope.message()
+            String info = (envelope.getErrorMessage() != null && !envelope.getErrorMessage().isBlank())
+                    ? envelope.getErrorMessage()
                     : "Live Sync: Equipment table updated by server broadcast.";
 
             Platform.runLater(() -> {
@@ -75,8 +75,8 @@ public class ClientController {
                         }
                     });
                 } else {
-                    String err = (response != null && response.message() != null)
-                            ? response.message()
+                    String err = (response != null && response.getErrorMessage() != null)
+                            ? response.getErrorMessage()
                             : "Failed to load equipment list from server.";
                     notifyError(err);
                 }
@@ -97,8 +97,8 @@ public class ClientController {
 
                 if (response != null && response.getStatus() == ResponseStatus.OK) {
                     List<Equipment> list = extractEquipmentList(response);
-                    String successMsg = (response.message() != null && !response.message().isBlank())
-                            ? response.message()
+                    String successMsg = (response.getErrorMessage() != null && !response.getErrorMessage().isBlank())
+                            ? response.getErrorMessage()
                             : "Equipment #" + updatedItem.getEquipmentId() + " updated successfully.";
 
                     Platform.runLater(() -> {
@@ -111,8 +111,8 @@ public class ClientController {
                     });
                 } else {
                     List<Equipment> latestList = (response != null) ? extractEquipmentList(response) : null;
-                    String conflictMsg = (response != null && response.message() != null && !response.message().isBlank())
-                            ? response.message()
+                    String conflictMsg = (response != null && response.getErrorMessage() != null && !response.getErrorMessage().isBlank())
+                            ? response.getErrorMessage()
                             : "CONFLICT ALERT: Equipment #" + updatedItem.getEquipmentId() + " was already modified (version mismatch / race condition).";
 
                     Platform.runLater(() -> {
@@ -135,7 +135,7 @@ public class ClientController {
         if (envelope == null) {
             return null;
         }
-        Object payload = envelope.payload();
+        Object payload = envelope.getPayload();
         if (payload instanceof List<?> rawList) {
             return (List<Equipment>) rawList;
         }

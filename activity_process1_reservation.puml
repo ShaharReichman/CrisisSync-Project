@@ -1,0 +1,102 @@
+@startuml
+title Process 1 - Reserve Resource Bundle for Task
+
+|Dispatcher|
+start
+:Select Ready task;
+if (Allocation method?) then
+  -> [manual];
+  :Select resource bundle;
+else
+  -> [automatic];
+  :Select allocation criterion;
+endif
+:Submit reservation request;
+
+|ReservationController|
+:Receive reservation request;
+if (Task state is Ready?) then
+  -> [no];
+  :Reject request (Task is not Ready);
+  stop
+else
+  -> [yes];
+  :Begin SQL transaction;
+  if (Allocation method?) then
+    -> [manual];
+    :Validate bundle (required roles, one Field Commander, no faulty equipment);
+    if (Bundle valid?) then
+      -> [no];
+      :Roll back and reject bundle with reason;
+      stop
+    else
+      -> [yes];
+      :Lock requested resource records;
+      if (All resources still Available?) then
+        -> [no];
+        :Roll back transaction;
+        :Notify Dispatcher of unavailable resources;
+        stop
+      else
+        -> [yes];
+        :Confirm selected bundle;
+      endif
+    endif
+  else
+    -> [automatic];
+    :Select best available resources by criterion;
+    :Lock selected resource records;
+    if (Resource taken by concurrent allocation?) then
+      -> [yes];
+      :Search next-best available resource (up to 2 attempts);
+      if (Alternative found?) then
+        -> [no];
+        :Roll back transaction;
+        :Notify Dispatcher (no alternative available);
+        stop
+      else
+        -> [yes];
+        :Lock alternative resource record;
+      endif
+    else
+      -> [no];
+      :Confirm allocated bundle;
+    endif
+  endif
+endif
+
+fork
+  :Set all bundle resources to Reserved;
+fork again
+  :Change task state to Active;
+end fork
+:Commit transaction;
+:Broadcast update to all connected clients;
+
+|Dispatcher|
+:View reservation confirmation;
+
+|Field Commander|
+:Execute task in the field;
+:Report task completion;
+
+|TaskController|
+:Receive completion report;
+if (Reporter is the assigned Field Commander?) then
+  -> [no];
+  :Reject completion request;
+  stop
+else
+  -> [yes];
+  :Begin SQL transaction;
+endif
+fork
+  :Change task state to Completed;
+fork again
+  :Set all task resources to Available;
+end fork
+:Commit transaction;
+:Update dependent tasks from Blocked to Ready;
+:Broadcast update to all connected clients;
+stop
+@enduml

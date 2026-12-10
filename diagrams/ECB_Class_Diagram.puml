@@ -1,0 +1,173 @@
+@startuml
+skinparam classAttributeIconSize 0
+
+class EquipmentType <<enumeration>> {
+  AMBULANCE
+  FIRE_TRUCK
+  BULLDOZER
+  DECONTAMINATION_TENT
+  GENERATOR
+}
+
+class EquipmentStatus <<enumeration>> {
+  AVAILABLE
+  RESERVED
+  OUT_OF_SERVICE
+}
+
+class ActionType <<enumeration>> {
+  GET_ALL_EQUIPMENT
+  UPDATE_EQUIPMENT
+  EQUIPMENT_UPDATED_BROADCAST
+  GENERATE_SLA_REPORT
+}
+
+class Equipment <<entity>> {
+  - equipmentId : int
+  - equipmentType : EquipmentType
+  - status : EquipmentStatus
+  - currentStationId : int
+  - engineHours : int
+  - lastStatusUpdate : LocalDateTime
+  - version : int
+  + isAvailable() : boolean
+  + markReserved(stationId : int) : void
+}
+
+class SlaReport <<entity>> {
+  - reportId : String
+  - periodStart : LocalDate
+  - periodEnd : LocalDate
+  - complianceRate : double
+  - totalIncidents : int
+  - breachedCount : int
+  + calculateComplianceRate() : double
+}
+
+class MessageEnvelope <<entity>> {
+  - action : String
+  - correlationId : String
+  - status : ResponseStatus
+  - payload : Serializable
+  - errorMessage : String
+  + isPush() : boolean
+  + isOk() : boolean
+}
+
+class AbstractClient {
+  # host : String
+  # port : int
+  + openConnection() : void
+  + sendToServer(msg : Object) : void
+  + closeConnection() : void
+}
+
+class EnhancedClient {
+  + connect() : void
+  + disconnect() : void
+  + sendRequest() : void
+  + onPush() : void
+}
+
+class LoginView <<boundary>> {
+  + getServerIp() : String
+  + getServerPort() : int
+  + showConnectionError(message : String) : void
+}
+
+class EquipmentDashboardView <<boundary>> {
+  + displayEquipmentList() : void
+  + applyEquipmentUpdate() : void
+  + showConflictAlert(message : String) : void
+}
+
+class SlaReportView <<boundary>> {
+  + getSelectedPeriod() : YearMonth
+  + renderReport() : void
+}
+
+class ClientSessionController <<control>> {
+  + connectToServer(host : String, port : int) : boolean
+  + disconnectFromServer() : void
+}
+
+class ClientEquipmentController <<control>> {
+  + loadAllEquipment() : void
+  + requestEquipmentUpdate() : void
+  + handleBroadcastUpdate() : void
+}
+
+class ClientSlaController <<control>> {
+  + requestSlaReport(month : YearMonth) : void
+}
+
+class AbstractServer {
+  - port : int
+  + listen() : void
+  + close() : void
+  + sendToAllClients(msg : Object) : void
+}
+
+class ServerMonitorView <<boundary>> {
+  + updateConnectedClients() : void
+  + appendAuditLog(entry : String) : void
+}
+
+class ServerEquipmentController <<control>> {
+  + handleGetAllEquipment() : void
+  + handleUpdateEquipment() : void
+}
+
+class ServerSlaController <<control>> {
+  + generateMonthlyReport(month : YearMonth) : SlaReport
+}
+
+class ConcurrencyControlStrategy <<interface>> {
+  + executeUpdate() : Equipment
+}
+
+class OptimisticLockingStrategy <<control>> {
+  + executeUpdate() : Equipment
+}
+
+class PessimisticLockingStrategy <<control>> {
+  + executeUpdate() : Equipment
+}
+
+class EquipmentDao <<control>> {
+  + findAllEquipment() : List
+  + updateEquipment() : Equipment
+}
+
+class SlaReportDao <<control>> {
+  + fetchSlaMetrics() : SlaReport
+}
+
+AbstractClient <|-- EnhancedClient
+AbstractServer <|-- ServerEquipmentController
+ConcurrencyControlStrategy <|-- OptimisticLockingStrategy
+ConcurrencyControlStrategy <|-- PessimisticLockingStrategy
+
+LoginView -- ClientSessionController
+EquipmentDashboardView -- ClientEquipmentController
+SlaReportView -- ClientSlaController
+ServerMonitorView -- ServerEquipmentController
+
+ClientSessionController -- EnhancedClient
+ClientEquipmentController -- EnhancedClient
+ClientSlaController -- EnhancedClient
+
+ServerEquipmentController -- EquipmentDao
+ServerEquipmentController -- ConcurrencyControlStrategy
+ServerSlaController -- SlaReportDao
+
+EquipmentDao -- Equipment
+SlaReportDao -- SlaReport
+MessageEnvelope -- Equipment
+Equipment -- EquipmentType
+Equipment -- EquipmentStatus
+
+note "Strategy pattern switches between Optimistic and Pessimistic Locking" as N1
+ConcurrencyControlStrategy -- N1
+
+@enduml

@@ -1,0 +1,114 @@
+@startuml
+title Sequence 2 - Generate System Reports (SLA Report)
+
+autonumber
+
+actor "Timer / Scheduler" as Timer
+actor "System Administrator" as Admin
+boundary "slaView : SlaReportView" as View
+control "clientReportCtrl : ClientReportController" as CRC
+control "client : EnhancedClient" as Client
+control "server : CrisisSyncServer" as Server
+boundary "scheduler : ReportScheduler" as Sched
+control "reportCtrl : ReportController" as RC
+control "factory : ReportGeneratorFactory" as Factory
+control "generator : SLAReportGenerator" as Gen
+control "reportDao : ReportDao" as RDao
+control "incidentDao : IncidentDao" as IDao
+entity "report : SlaReport" as Report
+entity "entry : SlaEntry" as Entry
+
+note over Timer : Part A - automatic monthly generation:\nfired by the server clock on the 1st day of every month at 00:05 (FR-11),\nor right after a restart if the run was missed (NFR-06).\nRuns once for every ReportType (SLA, UTILIZATION); this diagram details SLA.
+
+Timer -> Sched : onMonthlyTrigger()
+activate Sched
+Sched -> RC : getOrGenerateReport(ReportType.SLA, previousMonth)
+activate RC
+RC -> RDao : findReport(ReportType.SLA, previousMonth)
+activate RDao
+RDao --> RC : storedReport
+deactivate RDao
+
+opt storedReport == null
+  RC -> Factory : createGenerator(ReportType.SLA)
+  activate Factory
+  create Gen
+  Factory -->> Gen : <<create>>
+  Factory --> RC : generator
+  deactivate Factory
+
+  RC -> Gen : generate(previousMonth)
+  activate Gen
+  Gen -> IDao : findClosedIncidents(previousMonth)
+  activate IDao
+  IDao --> Gen : incidents
+  deactivate IDao
+
+  create Report
+  Gen -->> Report : <<create>> SlaReport(previousMonth)
+  loop for each IncidentType in incidents
+    Gen -> Gen : calculateAverageDuration(type, incidents)
+    Gen -> Gen : countIncidents(type, incidents)
+    create Entry
+    Gen -->> Entry : <<create>> SlaEntry(type, averageDuration, incidentCount)
+    Gen -> Report : addEntry(entry)
+  end
+  Gen --> RC : report
+  deactivate Gen
+
+  RC -> RDao : saveReport(report)
+  activate RDao
+  RDao --> RC : saved
+  deactivate RDao
+end
+
+note right of RC : If the report is already stored, it is reused:\nno duplicate is created (NFR-06).\nCancelled incidents and incidents without\nCompleted tasks are excluded (FR-12).
+
+RC --> Sched : report
+deactivate RC
+Sched --> Timer : done
+deactivate Sched
+
+note over Admin : Part B - the System Administrator\nviews SLA reports for different months
+
+loop for each month the System Administrator selects
+  Admin -> View : selectMonth(month)
+  activate View
+  View -> CRC : requestSlaReport(month)
+  activate CRC
+  CRC -> Client : sendRequest(ActionType.GENERATE_SLA_REPORT, month)
+  activate Client
+  Client ->> Server : handleMessageFromClient(request, connection)
+  activate Server
+  Server -> RC : handleReportRequest(request, userRole)
+  activate RC
+
+  alt userRole != SYSTEM_ADMINISTRATOR
+    RC --> Server : error("Access denied")
+  else month is current month or a future month
+    RC --> Server : error("Only previous months can be selected")
+  else valid previous month
+    RC -> RC : getOrGenerateReport(ReportType.SLA, month)
+    RC --> Server : ok(report)
+  end
+  deactivate RC
+
+  Server ->> Client : handleMessageFromServer(response)
+  deactivate Server
+  Client -> CRC : onReportResponse(response)
+  deactivate Client
+
+  alt response.isOk() == true
+    CRC -> View : displayReport(report)
+    View --> Admin : SLA report grouped by incident type
+  else response.isOk() == false
+    CRC -> View : showError(response.getErrorMessage())
+    View --> Admin : error message
+  end
+  deactivate CRC
+  deactivate View
+end
+
+note right of RC : getOrGenerateReport(...) runs the same flow as Part A:\nit loads the stored report, or generates it on demand and stores it.
+
+@enduml

@@ -1,0 +1,45 @@
+@startuml
+title CrisisSync - Package Diagram (Layered Architecture)
+set separator none
+top to bottom direction
+
+package client.boundary {
+}
+package client.control {
+}
+package common.entity {
+}
+package common.protocol {
+}
+package server.boundary {
+}
+package server.control {
+}
+package server.dao {
+}
+package "braude-ocsf-plus" <<Frame>> {
+}
+package javafx <<Frame>> {
+}
+package jdbc <<Frame>> {
+}
+
+client.boundary ..> client.control : <<import>>
+client.boundary ..> javafx : <<import>>
+client.boundary ..> common.entity : <<import>>
+client.control ..> "braude-ocsf-plus" : <<import>>
+client.control ..> common.protocol : <<import>>
+client.control ..> javafx : <<import>>
+client.control ..> common.entity : <<import>>
+common.protocol ..> common.entity : <<import>>
+server.control ..> "braude-ocsf-plus" : <<import>>
+server.control ..> common.protocol : <<import>>
+server.control ..> server.dao : <<import>>
+server.control ..> common.entity : <<import>>
+server.dao ..> common.entity : <<import>>
+server.dao ..> jdbc : <<import>>
+server.boundary ..> server.control : <<import>>
+server.boundary ..> javafx : <<import>>
+
+note "One-way dependencies, no cycles. Only the server reaches the DB (via server.dao).\nViews implement listener interfaces defined in the control packages (Observer),\nso control packages never depend on boundary packages.\nclient.control uses javafx only for Platform.runLater (UI updates on the JavaFX thread)." as N1
+@enduml

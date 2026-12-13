@@ -1,0 +1,188 @@
+package server.boundary;
+
+import javafx.application.Platform;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import server.control.ConnectionStatus;
+import server.control.CrisisSyncServer;
+import server.control.ServerEventListener;
+
+import java.net.InetAddress;
+
+/**
+ * Server JavaFX Monitor UI (class diagram: ServerMonitorView extends ServerEventListener):
+ * - live table of clients: IP address, host name, CONNECTED / DISCONNECTED
+ * - live concurrency & audit log: requests, lock winners, blocked clients
+ *
+ * It talks only to server.control (CrisisSyncServer). Server events arrive on server threads,
+ * so every screen change is wrapped in Platform.runLater.
+ */
+public class ServerMonitorView extends ServerEventListener {
+
+    private static final int COL_CLIENT = 0;
+    private static final int COL_IP = 1;
+    private static final int COL_HOST = 2;
+    private static final int COL_STATUS = 3;
+
+    /** One row per client: {clientId, ip, host, status}. */
+    private final ObservableList<String[]> clientRows = FXCollections.observableArrayList();
+    private final ObservableList<String> logLines = FXCollections.observableArrayList();
+
+    private CrisisSyncServer server;
+    private Label statusLabel;
+    private ListView<String> logView;
+    private TextField portField;
+    private Button startButton;
+
+    public void show(Stage stage) {
+        Label header = new Label("CrisisSync - Central Server Monitor");
+        header.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
+
+        Label ipLabel = new Label("Server IP: " + localIp());
+        ipLabel.setStyle("-fx-font-weight: bold;");
+
+        portField = new TextField("5555");
+        portField.setPrefWidth(80);
+        startButton = new Button("Start Server");
+        statusLabel = new Label("Server is not running");
+        setStatus("Server is not running", false);
+
+        startButton.setOnAction(e -> {
+            try {
+                clickStartServer(Integer.parseInt(portField.getText().trim()));
+            } catch (NumberFormatException ex) {
+                setStatus("Port must be a number", false);
+            }
+        });
+
+        HBox topBar = new HBox(12, header, ipLabel, new Label("Port:"), portField, startButton, statusLabel);
+        topBar.setAlignment(Pos.CENTER_LEFT);
+
+        TableView<String[]> clientsTable = new TableView<>(clientRows);
+        clientsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        clientsTable.setPrefHeight(170);
+        TableColumn<String[], String> statusCol = column("Status", COL_STATUS);
+        statusCol.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(String value, boolean empty) {
+                super.updateItem(value, empty);
+                setText(empty ? null : value);
+                if (empty || value == null) {
+                    setStyle("");
+                } else if (ConnectionStatus.CONNECTED.name().equals(value)) {
+                    setStyle("-fx-text-fill: #15803d; -fx-font-weight: bold;");
+                } else {
+                    setStyle("-fx-text-fill: #b91c1c; -fx-font-weight: bold;");
+                }
+            }
+        });
+        clientsTable.getColumns().add(column("Client", COL_CLIENT));
+        clientsTable.getColumns().add(column("IP Address", COL_IP));
+        clientsTable.getColumns().add(column("Host Name", COL_HOST));
+        clientsTable.getColumns().add(statusCol);
+
+        logView = new ListView<>(logLines);
+        VBox.setVgrow(logView, Priority.ALWAYS);
+
+        VBox root = new VBox(10,
+                topBar,
+                new Label("Connected Clients"), clientsTable,
+                new Label("Concurrency & Audit Log"), logView);
+        root.setPadding(new Insets(16));
+
+        stage.setOnCloseRequest(e -> {
+            stopServer();
+            Platform.exit();
+            System.exit(0); // make sure no server thread keeps the program alive
+        });
+        stage.setTitle("CrisisSync - Server");
+        stage.setScene(new Scene(root, 1000, 620));
+        stage.show();
+    }
+
+    /** "Start Server" button: starts listening for clients on the given port. */
+    public void clickStartServer(int port) {
+        try {
+            server = new CrisisSyncServer(port, this);
+            server.listen();
+            setStatus("Running on port " + port, true);
+            startButton.setDisable(true);
+            portField.setDisable(true);
+        } catch (Exception ex) {
+            server = null;
+            setStatus("Could not start server: " + ex.getMessage(), false);
+        }
+    }
+
+    // ---------------- ServerEventListener (called from server threads) ----------------
+
+    @Override
+    public void showClientStatus(String clientId, String ip, String host, ConnectionStatus status) {
+        String[] row = {clientId, ip, host, status.name()};
+        Platform.runLater(() -> {
+            for (int i = 0; i < clientRows.size(); i++) {
+                if (clientRows.get(i)[COL_CLIENT].equals(clientId)) {
+                    clientRows.set(i, row);
+                    return;
+                }
+            }
+            clientRows.add(row);
+        });
+    }
+
+    @Override
+    public void appendLog(String message) {
+        Platform.runLater(() -> {
+            logLines.add(message);
+            logView.scrollTo(logLines.size() - 1);
+        });
+    }
+
+    // ---------------- Helpers ----------------
+
+    private TableColumn<String[], String> column(String title, int index) {
+        TableColumn<String[], String> col = new TableColumn<>(title);
+        col.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue()[index]));
+        return col;
+    }
+
+    private void stopServer() {
+        if (server != null) {
+            try {
+                server.close();
+            } catch (Exception ignored) {
+                // closing anyway
+            }
+        }
+    }
+
+    private void setStatus(String text, boolean ok) {
+        statusLabel.setText(text);
+        statusLabel.setStyle(ok
+                ? "-fx-text-fill: #15803d; -fx-font-weight: bold;"
+                : "-fx-text-fill: #b91c1c; -fx-font-weight: bold;");
+    }
+
+    private String localIp() {
+        try {
+            return InetAddress.getLocalHost().getHostAddress();
+        } catch (Exception ex) {
+            return "unknown";
+        }
+    }
+}

@@ -33,24 +33,29 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
- * Equipment screen of the logistics officer (class diagram: LogisticsView extends TaskListener).
- * - Table of ALL equipment items from the server.
- * - Update: select a row, choose a status from a closed list and type a new station.
- * - Live sync: refreshBoard is called whenever the server pushes RESOURCES_UPDATED.
+ * JavaFX workstation for viewing and updating CrisisSync equipment.
  *
- * Talks only to client.control. Every screen change from a background thread goes through Platform.runLater.
+ * Displays the resource list received from the server, lets an officer select
+ * a new status and station, and shows success or conflict feedback.
+ * It delegates network operations to client-side controllers and implements
+ * the TaskListener callback to refresh the table after server push updates.
+ * UI changes triggered by asynchronous responses are scheduled on the
+ * JavaFX Application Thread using Platform.runLater.
  */
 public class LogisticsView extends TaskListener {
 
     /** The three statuses the prototype allows (assignment Part B). */
     private static final List<ResourceStatus> PROTOTYPE_STATUSES =
             List.of(ResourceStatus.AVAILABLE, ResourceStatus.RESERVED, ResourceStatus.OUT_OF_SERVICE);
-
+    /** Formats the timestamp shown after each live synchronization. */
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss");
-
+    /** Controls the client connection, including logout on window close. */
     private final ClientAuthController authController;
+    /** Delegates equipment loading and update requests to the server. */
     private final ClientResourceController resourceController;
+    /** Server address displayed in the connection indicator. */
     private final String serverInfo;
+    /** Observable rows backing the equipment table. */
     private final ObservableList<Equipment> equipmentData = FXCollections.observableArrayList();
 
     private TableView<Equipment> equipmentTable;
@@ -60,12 +65,27 @@ public class LogisticsView extends TaskListener {
     private Label alertBannerLabel;
     private Label lastSyncLabel;
 
+    /**
+     * Creates the logistics screen and its resource controller.
+     *
+     * @param authController controller managing the client connection
+     * @param client connected OCSF client used for server communication
+     * @param serverInfo server address text shown in the screen header
+     */
     public LogisticsView(ClientAuthController authController, EnhancedClient client, String serverInfo) {
         this.authController = authController;
         this.resourceController = new ClientResourceController(client, this);
         this.serverInfo = serverInfo;
     }
 
+    /**
+     * Builds and displays the equipment management screen.
+     *
+     * Configures table columns, user controls, selection behavior and event
+     * handlers, then requests an initial load of equipment from the server.
+     *
+     * @param stage the JavaFX stage used to display this screen
+     */
     public void show(Stage stage) {
         Label headerLabel = new Label("CrisisSync - Live Equipment & Resource Control");
         headerLabel.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #0f172a;");
@@ -161,7 +181,12 @@ public class LogisticsView extends TaskListener {
         clickReload(); // first load of the table
     }
 
-    /** "Reload Data" button: asks the server for the full equipment table. */
+    /**
+     * Requests the latest equipment list from the server.
+     *
+     * The request is asynchronous. If it fails, an error banner is shown
+     * on the JavaFX Application Thread.
+     */
     public void clickReload() {
         resourceController.loadResources().exceptionally(error -> {
             Platform.runLater(() -> showConflictAlert("Could not load data: " + rootMessage(error)));
@@ -169,13 +194,29 @@ public class LogisticsView extends TaskListener {
         });
     }
 
-    /** "Update / Reserve Equipment" button: sends the update without freezing the screen. */
+    /**
+     * Requests a change to an equipment item's status and station.
+     *
+     * The server response is handled asynchronously and the result is
+     * displayed on the JavaFX Application Thread.
+     *
+     * @param equipmentId identifier of the equipment to update
+     * @param status requested equipment status
+     * @param stationId requested station identifier
+     */
     public void clickUpdateEquipment(int equipmentId, ResourceStatus status, int stationId) {
         resourceController.updateEquipment(equipmentId, status, stationId)
                 .whenComplete((response, error) -> Platform.runLater(() -> showResult(equipmentId, response, error)));
     }
 
-    /** Live sync (TaskListener): called from a background thread with the newest resource state. */
+    /**
+     * Refreshes the equipment table after a resource update is received.
+     *
+     * Schedules the table and last-sync label changes on the JavaFX thread.
+     * Ignores null updates or updates arriving before the table is initialized.
+     *
+     * @param update latest equipment snapshot delivered to the listener
+     */
     @Override
     public void refreshBoard(StatusUpdate update) {
         if (update == null) {
@@ -191,7 +232,10 @@ public class LogisticsView extends TaskListener {
     }
 
     // ---------------- Private helpers (screen only) ----------------
-
+    /**
+     * Validates the selected row, status and station before requesting an update.
+     * Displays an error message when required input is missing or invalid.
+     */
     private void onUpdateButton() {
         Equipment selected = equipmentTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
@@ -213,6 +257,13 @@ public class LogisticsView extends TaskListener {
         clickUpdateEquipment(selected.getResourceId(), newStatus, newStationId);
     }
 
+    /**
+     * Displays the outcome of an equipment update request.
+     *
+     * @param equipmentId equipment identifier shown in success feedback
+     * @param response server response when the request completed normally
+     * @param error asynchronous failure, if one occurred
+     */
     private void showResult(int equipmentId, MessageEnvelope response, Throwable error) {
         if (error != null) {
             showConflictAlert("Request failed: " + rootMessage(error));
@@ -223,7 +274,12 @@ public class LogisticsView extends TaskListener {
         }
     }
 
-    /** Replaces the table rows and keeps the selected row selected. */
+    /**
+     * Replaces the displayed equipment rows with the newest snapshot.
+     * Attempts to preserve the previously selected equipment by its ID.
+     *
+     * @param updatedList current equipment items received from the server
+     */
     private void updateTableData(List<Equipment> updatedList) {
         Equipment currentSel = equipmentTable.getSelectionModel().getSelectedItem();
         Integer selectedId = (currentSel != null) ? currentSel.getResourceId() : null;
@@ -238,18 +294,34 @@ public class LogisticsView extends TaskListener {
         }
     }
 
+    /**
+     * Displays a green banner after a successful operation.
+     *
+     * @param message success message shown to the user
+     */
     private void showSuccessAlert(String message) {
         alertBannerLabel.setText("SUCCESS: " + message);
         alertBannerLabel.setStyle("-fx-background-color: #dcfce7; -fx-text-fill: #166534; -fx-border-color: #86efac; "
                 + "-fx-border-radius: 6; -fx-background-radius: 6; -fx-font-weight: bold;");
     }
 
+    /**
+     * Displays a green banner after a successful operation.
+     *
+     * @param message success message shown to the user
+     */
     private void showConflictAlert(String message) {
         alertBannerLabel.setText(message);
         alertBannerLabel.setStyle("-fx-background-color: #fee2e2; -fx-text-fill: #991b1b; -fx-border-color: #fca5a5; "
                 + "-fx-border-radius: 6; -fx-background-radius: 6; -fx-font-weight: bold;");
     }
 
+    /**
+     * Unwraps nested exceptions to obtain the underlying error message.
+     *
+     * @param error exception raised during asynchronous processing
+     * @return message of the deepest nested exception
+     */
     private String rootMessage(Throwable error) {
         Throwable cause = error;
         while (cause.getCause() != null) {

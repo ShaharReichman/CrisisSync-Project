@@ -13,17 +13,35 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 /**
- * Login screen (class diagram: LoginView). The user types the server IP and port -
- * nothing is hard-coded (no localhost), so 3 different lab computers can connect.
+ * Represents the login screen of the CrisisSync client application.
+ *
+ * Allows users to enter the central server's IP address and port
+ * dynamically, without using hard-coded connection settings.
+ *
+ * Handles input validation, displays connection status messages,
+ * and delegates the connection process to ClientAuthController.
+ *
+ * After a successful connection, the LogisticsView is displayed.
  */
 public class LoginView {
-
+    /** Controller responsible for establishing the server connection. */
     private final ClientAuthController authController = new ClientAuthController();
-
+    /** Primary JavaFX window used to display application screens. */
     private Stage stage;
+    /** Label used to display connection status and error messages. */
     private Label statusLabel;
+    /** Button that initiates the connection process. */
     private Button connectButton;
 
+    /**
+     * Builds and displays the client login interface.
+     *
+     * Creates the input fields, labels, and connect button.
+     * Validates the entered IP address and port before
+     * attempting to establish a server connection.
+     *
+     * @param primaryStage the main JavaFX application window
+     */
     public void show(Stage primaryStage) {
         this.stage = primaryStage;
 
@@ -80,7 +98,20 @@ public class LoginView {
         primaryStage.show();
     }
 
-    /** "Connect to Server" button: connects without freezing the screen, then opens LogisticsView. */
+    /**
+     * Initiates an asynchronous connection to the central server.
+     *
+     * Disables the connect button while the connection is in progress.
+     * Uses ClientAuthController to establish the connection without
+     * blocking the JavaFX application thread.
+     *
+     * Updates the UI using Platform.runLater after completion.
+     * Opens LogisticsView when the connection succeeds, or
+     * displays an error message if the connection fails.
+     *
+     * @param ip the server IP address or hostname
+     * @param port the server port number
+     */
     public void clickLogin(String ip, int port) {
         connectButton.setDisable(true);
         statusLabel.setText("Connecting to " + ip + ":" + port + "...");
@@ -95,6 +126,11 @@ public class LoginView {
         }));
     }
 
+    /**
+     * Displays an error or status message on the login screen.
+     *
+     * @param message the message to display to the user
+     */
     public void showError(String message) {
         statusLabel.setText(message);
     }

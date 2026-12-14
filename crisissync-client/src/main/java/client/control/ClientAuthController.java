@@ -6,15 +6,38 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 
 /**
- * Opens and closes the connection to the server (class diagram: ClientAuthController).
- * The prototype has no user accounts: login only connects to the server IP and port
- * typed on the login screen (no localhost in the code).
+ * Manages the connection lifecycle of the CrisisSync client.
+ *
+ * Establishes and closes connections to the central server
+ * using the EnhancedClient communication infrastructure.
+ *
+ * The connection is established asynchronously to prevent
+ * blocking the JavaFX Application Thread.
+ *
+ * This prototype does not implement user authentication.
+ * The login operation only connects to the server using
+ * the IP address and port provided by the user.
  */
 public class ClientAuthController {
-
+    /** The active connection to the central server. */
     private EnhancedClient client;
 
-    /** Connects without blocking the JavaFX thread; completes with the connected client. */
+    /**
+     * Establishes an asynchronous connection to the server.
+     *
+     * Creates a new EnhancedClient using the provided IP address
+     * and port, then attempts to open the connection.
+     *
+     * The operation runs asynchronously using CompletableFuture,
+     * allowing the JavaFX user interface to remain responsive.
+     *
+     * If the connection fails, the exception is wrapped in a
+     * CompletionException and propagated through the future.
+     *
+     * @param ip the server IP address or hostname
+     * @param port the server port number
+     * @return a CompletableFuture containing the connected client
+     */
     public CompletableFuture<EnhancedClient> login(String ip, int port) {
         return CompletableFuture.supplyAsync(() -> {
             EnhancedClient newClient = new EnhancedClient(ip, port);
@@ -28,7 +51,14 @@ public class ClientAuthController {
         });
     }
 
-    /** Disconnects from the server (called when the window is closed). */
+    /**
+     * Disconnects the client from the central server.
+     *
+     * Closes the active connection if one exists and clears
+     * the stored client reference.
+     *
+     * This method is called when the client window is closed.
+     */
     public void logout() {
         if (client != null) {
             client.disconnect();

@@ -11,16 +11,32 @@ import il.ac.braude.ocsfplus.protocol.MessageEnvelope;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Client-side logic for resources (class diagram: ClientResourceController).
- * - Sends requests through EnhancedClient without blocking (CompletableFuture), as in exercise 6.
- * - Notifies the screen (TaskListener) when the server pushes RESOURCES_UPDATED (live sync).
- * - ZERO JavaFX imports: the screen is responsible for Platform.runLater.
+ * Controls resource-related operations on the CrisisSync client.
+ *
+ * Acts as an intermediary between the logistics user interface
+ * and the central server, using EnhancedClient for communication.
+ *
+ * Supports asynchronous retrieval and modification of equipment
+ * and handles real-time resource updates sent by the server.
+ *
+ * The controller contains no JavaFX dependencies.
+ * UI updates are delegated to TaskListener implementations.
  */
 public class ClientResourceController {
-
+    /** Communication client used to send requests to the server. */
     private final EnhancedClient client;
+    /** Listener responsible for displaying resource updates. */
     private final TaskListener listener;
 
+    /**
+     * Creates a resource controller and registers a push listener.
+     *
+     * The listener receives RESOURCES_UPDATED notifications from
+     * the server and forwards the updated resource data to the screen.
+     *
+     * @param client the active OCSF client connection
+     * @param listener the listener that receives resource updates
+     */
     public ClientResourceController(EnhancedClient client, TaskListener listener) {
         this.client = client;
         this.listener = listener;
@@ -29,7 +45,18 @@ public class ClientResourceController {
                 envelope -> listener.refreshBoard(envelope.payloadAs(StatusUpdate.class)));
     }
 
-    /** READ: loads the full equipment table and passes it to the screen. */
+    /**
+     * Requests the complete equipment list from the server.
+     *
+     * Sends a GET_RESOURCES request asynchronously.
+     * If the response is successful, the returned StatusUpdate
+     * is forwarded to the listener to refresh the resource view.
+     *
+     * If the server returns an unsuccessful response,
+     * the returned future completes exceptionally.
+     *
+     * @return a CompletableFuture containing the latest resource data
+     */
     public CompletableFuture<StatusUpdate> loadResources() {
         return client.sendRequest(ActionType.GET_RESOURCES, null).thenApply(response -> {
             if (!response.isOk()) {
@@ -42,11 +69,22 @@ public class ClientResourceController {
     }
 
     /**
-     * WRITE: asks the server to update / reserve one equipment item.
-     * The answer is OK, or CONFLICT when another client already took the item.
+     * Sends a request to update or reserve an equipment item.
+     *
+     * Creates an Equipment object containing the equipment ID,
+     * requested status, and destination station ID.
+     *
+     * Sends the update request asynchronously to the server.
+     * The server determines whether the operation succeeds
+     * or fails, including conflicts caused by concurrent updates.
+     *
+     * @param equipmentId the unique identifier of the equipment
+     * @param status the requested equipment status
+     * @param stationId the destination station identifier
+     * @return a CompletableFuture containing the server response
      */
     public CompletableFuture<MessageEnvelope> updateEquipment(int equipmentId, ResourceStatus status, int stationId) {
-        // Only the id, the new status and the new station are read by the server.
+        // Construct a request object with the values used by the server.
         Equipment request = new Equipment(equipmentId, null, status, stationId, 0, null, 0);
         return client.sendRequest(ActionType.UPDATE_EQUIPMENT, request);
     }

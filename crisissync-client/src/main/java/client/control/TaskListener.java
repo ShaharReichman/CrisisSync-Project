@@ -3,14 +3,30 @@ package client.control;
 import common.entity.StatusUpdate;
 
 /**
- * Observer: a client controller notifies the screens through it when new data arrives
- * (class diagram: abstract class TaskListener). Screens extend it, so client.control
- * never depends on client.boundary or on JavaFX.
+ * Defines an observer for resource updates in the CrisisSync client.
  *
- * Note: refreshBoard is called from a background thread (OCSF reader / CompletableFuture),
- * so the screen must update itself through Platform.runLater.
+ * Provides an abstraction that allows client controllers to notify
+ * user interface components when updated resource data is received.
+ *
+ * Concrete subclasses, such as LogisticsView, implement refreshBoard
+ * to display the latest resource information.
+ *
+ * This abstraction keeps the client control layer independent
+ * of JavaFX and the client boundary layer.
+ *
+ * Notifications may originate from background threads.
+ * Implementations that update JavaFX components must ensure
+ * that UI changes are executed on the JavaFX Application Thread.
  */
 public abstract class TaskListener {
 
+    /**
+     * Notifies the observer that new resource data is available.
+     *
+     * Implementations should refresh their displayed resources
+     * using the provided status update.
+     *
+     * @param update the latest resource information received from the server
+     */
     public abstract void refreshBoard(StatusUpdate update);
 }

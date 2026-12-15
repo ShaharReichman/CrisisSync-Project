@@ -1,8 +1,7 @@
 # Sprint Backlog — CrisisSync
 
 This plan divides the project work into four weekly sprints. At the end of each
-sprint, update every task status to **Done** or **Carried over**. Student names
-are intentionally left blank.
+sprint, update every task status to **Done** or **Carried over**.
 
 ## Scrum Master Responsibilities
 

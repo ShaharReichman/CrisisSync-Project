@@ -11,21 +11,23 @@ import java.sql.SQLException;
  * Database access is restricted to the server, while clients
  * communicate with the server through OCSF.
  *
- * The database password is retrieved from an environment variable
- * to avoid storing sensitive credentials in the source code.
+ * The database password is provided at server startup and kept only in memory.
  */
 public final class DatabaseConfig {
 
     private static final String URL = "jdbc:mysql://localhost:3306/crisissync_proto";
     private static final String USER = "root";
-    /** Database password loaded from the server environment. */
-    private static final String PASSWORD =
-            System.getenv("CRISISSYNC_DB_PASSWORD");
+    private static volatile String password;
 
     /**
      * Prevents instantiation of this configuration class.
      */
     private DatabaseConfig() {
+    }
+
+    /** Supplies the password entered by the server operator at startup. */
+    public static void configurePassword(String password) {
+        DatabaseConfig.password = password;
     }
 
     /**
@@ -35,6 +37,10 @@ public final class DatabaseConfig {
      * @throws SQLException if the database connection cannot be established
      */
     public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(URL, USER, PASSWORD);
+        String configuredPassword = password;
+        if (configuredPassword == null) {
+            throw new SQLException("Database password has not been configured.");
+        }
+        return DriverManager.getConnection(URL, USER, configuredPassword);
     }
 }

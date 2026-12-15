@@ -49,14 +49,14 @@ public class ServerMonitorView extends ServerEventListener {
     private TextField portField;
     private Button startButton;
 
-    public void show(Stage stage) {
+    public void show(Stage stage, int initialPort) {
         Label header = new Label("CrisisSync - Central Server Monitor");
         header.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
 
         Label ipLabel = new Label("Server IP: " + localIp());
         ipLabel.setStyle("-fx-font-weight: bold;");
 
-        portField = new TextField("5555");
+        portField = new TextField(Integer.toString(initialPort));
         portField.setPrefWidth(80);
         startButton = new Button("Start Server");
         statusLabel = new Label("Server is not running");

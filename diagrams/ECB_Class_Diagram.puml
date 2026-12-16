@@ -9,6 +9,7 @@ class ClientMain <<boundary>> {
 class LoginView <<boundary>> {
   +show(primaryStage : Stage) : void
   +clickLogin(ip : String, port : int) : void
+  +clickSignIn(username : String, password : String)
   +showError(message : String) : void
 }
  class DispatcherDashboardView <<boundary>> {
@@ -30,6 +31,7 @@ class LoginView <<boundary>> {
   +refreshBoard(update : StatusUpdate)
  }
  class FieldCommanderView <<boundary>> {
+  +showIncidentStatus(incident : Incident)
   +clickReportCompletion(taskId : int)
   +clickReportFault(equipmentId : int)
   +showTaskCompleted(taskId : int)
@@ -57,22 +59,32 @@ class LogisticsView <<boundary>> {
  }
  class SlaReportView <<boundary>> {
   +selectMonth(month : YearMonth)
-  +displayReport(report : SlaReport)
+  +displayReport(report : Report)
   +showError(message : String)
  }
  class UtilizationReportView <<boundary>> {
   +selectMonth(month : YearMonth)
-  +displayReport(report : UtilizationReport)
+  +displayReport(report : Report)
   +showError(message : String)
  }
 abstract class TaskListener <<control>> {
   +{abstract} refreshBoard(update : StatusUpdate) : void
 }
+abstract class TaskActionListener <<control>> {
+  +showReservationConfirmed(taskId : int)
+  +showConflict(message : String)
+  +showCancelConfirmation(affectedCount : int)
+  +showTaskCancelled(taskId : int)
+  +showTaskCompleted(taskId : int)
+}
  abstract class ReportListener <<control>> {
+  +{abstract} displayReport(report : Report)
   +{abstract} showError(message : String)
  }
 class ClientAuthController <<control>> {
-  +login(ip : String, port : int) : CompletableFuture<EnhancedClient>
+  +login(ip : String, port : int) : CompletableFuture<Void>
+  +signIn(username : String, password : String) : CompletableFuture<UserRole>
+  +createResourceController(listener : TaskListener) : ClientResourceController
   +logout() : void
 }
  class ClientIncidentController <<control>> {
@@ -95,7 +107,8 @@ class ClientAuthController <<control>> {
  }
 class ClientResourceController <<control>> {
   +loadResources() : CompletableFuture<StatusUpdate>
-  +updateEquipment(equipmentId : int, status : ResourceStatus, stationId : int) : CompletableFuture<MessageEnvelope>
+  +updateEquipment(equipmentId : int, status : ResourceStatus, stationId : int) : CompletableFuture<ReservationResult>
+  -toResult(equipmentId : int, response : MessageEnvelope) : ReservationResult
   +updateAvailability(personnelId : int, status : ResourceStatus)
   +startShift(ready : boolean)
   +reportFault(equipmentId : int)
@@ -176,7 +189,7 @@ class Response <<entity>> {
   +isOk() : boolean
   +getErrorMessage() : String
  }
- enum PushType {
+ enum PushType <<entity>> {
   RESOURCES_UPDATED
   TASKS_UPDATED
   INCIDENT_UPDATED
@@ -208,6 +221,7 @@ abstract class ServerEventListener <<control>> {
   +{abstract} submitCharge(summary : CostSummary) : SettlementResult
  }
 class CrisisSyncServer <<control>> {
+  +{static} configureDatabase(password : String) : void
   -handleGetResources(request : MessageEnvelope, client : ConnectionToClient) : MessageEnvelope
   -handleUpdateEquipment(request : MessageEnvelope, client : ConnectionToClient) : MessageEnvelope
   #onClientConnected(clientId : String, client : ConnectionToClient) : void
@@ -249,6 +263,7 @@ class CrisisSyncServer <<control>> {
   -rollback()
  }
  class ReservationController <<control>> {
+  -{static} MAX_ALTERNATIVE_ATTEMPTS : int = 2
   +reserveBundle(taskId : int, resourceIds : List, dispatcherId : int) : ReservationResult
   +autoAllocate(taskId : int, criterion : AllocationCriterion, dispatcherId : int) : ReservationResult
   +replaceResource(taskId : int, faultyId : int, replacementId : int, dispatcherId : int) : ReservationResult
@@ -357,6 +372,7 @@ class ResourceDAO <<control>> {
   -closedAt : LocalDateTime
   -cancelledAt : LocalDateTime
   +getProgress() : double
+  +getElapsedTime() : Duration
   +canBeClosed() : boolean
  }
  class Task <<entity>> {
@@ -428,6 +444,11 @@ class Equipment <<entity>> {
  }
 class StatusUpdate <<entity>> {
   -resources : List<Equipment>
+  -tasks : List<Task>
+}
+class Station <<entity>> {
+  -stationId : int
+  -name : String
 }
  class AuditLogEntry <<entity>> {
   -action : ActionType
@@ -467,7 +488,7 @@ class StatusUpdate <<entity>> {
   -category : String
   -utilizationPercent : double
  }
- enum ActionType {
+ enum ActionType <<entity>> {
   GET_RESOURCES
   UPDATE_EQUIPMENT
   LOGIN
@@ -494,14 +515,14 @@ class StatusUpdate <<entity>> {
   GENERATE_SLA_REPORT
   GENERATE_UTILIZATION_REPORT
  }
- enum UserRole {
+ enum UserRole <<entity>> {
   SYSTEM_ADMINISTRATOR
   LOGISTICS_OFFICER
   DISPATCHER
   FIELD_COMMANDER
   FIELD_CREW_MEMBER
  }
- enum PersonnelRole {
+ enum PersonnelRole <<entity>> {
   MEDIC
   HEAVY_EQUIPMENT_OPERATOR
   FIREFIGHTER
@@ -509,47 +530,47 @@ class StatusUpdate <<entity>> {
   RESCUER
   FIELD_COMMANDER
  }
- enum EquipmentType {
+ enum EquipmentType <<entity>> {
   AMBULANCE
   FIRE_TRUCK
   BULLDOZER
   DECONTAMINATION_TENT
   GENERATOR
  }
- enum ResourceStatus {
+ enum ResourceStatus <<entity>> {
   AVAILABLE
   RESERVED
   OUT_OF_SERVICE
   UNAVAILABLE
   FAULTY
  }
- enum TaskState {
+ enum TaskState <<entity>> {
   BLOCKED
   READY
   ACTIVE
   COMPLETED
   CANCELLED
  }
- enum IncidentType {
+ enum IncidentType <<entity>> {
   STRUCTURE_COLLAPSE
   FIRE
   ROAD_ACCIDENT
   HAZMAT_LEAK
   NATURAL_DISASTER
  }
- enum IncidentStatus {
+ enum IncidentStatus <<entity>> {
   OPEN
   CLOSED
   CANCELLED
  }
- enum AllocationCriterion {
+ enum AllocationCriterion <<entity>> {
   NEAREST_AVAILABLE
  }
- enum ReportType {
+ enum ReportType <<entity>> {
   SLA
   UTILIZATION
  }
- enum ConnectionStatus {
+ enum ConnectionStatus <<entity>> {
   CONNECTED
   DISCONNECTED
  }
@@ -590,7 +611,7 @@ class ClientSessionManager <<control>> {
   +getConnectedCount() : int
   +getGroupSize(groupName : String) : int
 }
-enum ResponseStatus {
+enum ResponseStatus <<entity>> {
   OK
   CONFLICT
   NOT_FOUND
@@ -607,8 +628,9 @@ AbstractServer <|-- EnhancedServer
 EnhancedServer <|-- CrisisSyncServer
 EnhancedServer "1" -- "1" ClientSessionManager : manages
 EnhancedServer "1" -- "0..*" RequestHandler : routes to
-TaskListener <|-- DispatcherDashboardView
-TaskListener <|-- FieldCommanderView
+TaskListener <|-- TaskActionListener
+TaskActionListener <|-- DispatcherDashboardView
+TaskActionListener <|-- FieldCommanderView
 TaskListener <|-- FieldCrewView
 TaskListener <|-- LogisticsView
 
@@ -620,6 +642,35 @@ note right of TaskListener
   LogisticsView implements refreshBoard to update
   the JavaFX table on the UI thread.
   Supports live synchronization across clients.
+  Serves: live incident status screen (Server Push,
+  no polling) and FR-05 (refresh to the current state).
+  Control classes call only listener methods,
+  so control never depends on boundary.
+end note
+note right of AllocationStrategy
+  Strategy pattern:
+  ReservationController applies the AllocationStrategy
+  chosen by AllocationCriterion.
+  Serves FR-06, FR-07 and the story requirement that
+  new allocation criteria can be added later.
+end note
+note right of ReportGeneratorFactory
+  Factory Method pattern:
+  creates the ReportGenerator for each ReportType.
+  Serves FR-11 to FR-13 and the story requirement that
+  a new report needs minimal development.
+end note
+note right of BillingSystemAdapter
+  Adapter pattern (stub / mock):
+  adapts the national settlement system to BillingService.
+  rejectPayment simulates a rejected charge (story note 4).
+end note
+note "ClientLauncher and ServerLauncher are the JAR entry points:\nmain() starts the JavaFX Application (ClientMain / ServerMain)." as LaunchNote
+LaunchNote .. ClientLauncher
+LaunchNote .. ServerLauncher
+note right of ResourceStatus
+  OUT_OF_SERVICE = under maintenance (prototype table).
+  FAULTY = fault reported during an active task.
 end note
 ReportListener <|-- SlaReportView
 ReportListener <|-- UtilizationReportView
@@ -639,18 +690,21 @@ LoginView "1" -- "1" ClientAuthController : uses
 DispatcherDashboardView "1" -- "1" ClientIncidentController : uses
 DispatcherDashboardView "1" -- "1" ClientTaskController : uses
 FieldCommanderView "1" -- "1" ClientTaskController : uses
+FieldCommanderView "1" -- "1" ClientIncidentController : uses
 FieldCommanderView "1" -- "1" ClientResourceController : reports faults via
 FieldCrewView "1" -- "1" ClientResourceController : uses
 LogisticsView "1" -- "1" ClientResourceController : uses
 AdminView "1" -- "1" ClientAdminController : uses
 SlaReportView "1" -- "1" ClientReportController : uses
 UtilizationReportView "1" -- "1" ClientReportController : uses
-ClientTaskController "1" -- "0..*" TaskListener : notifies
+ClientTaskController "1" -- "0..*" TaskActionListener : notifies
 ClientResourceController "1" -- "0..*" TaskListener : notifies
 ClientReportController "1" -- "0..*" ReportListener : notifies
 
 ' ===== Client networking =====
 ClientAuthController "1" -- "1" EnhancedClient : sends through
+ClientAuthController "1" -- "0..*" ClientResourceController : creates
+ClientResourceController "1" -- "0..*" ReservationResult : returns
 ClientIncidentController "1" -- "1" EnhancedClient : sends through
 ClientTaskController "1" -- "1" EnhancedClient : sends through
 ClientResourceController "1" -- "1" EnhancedClient : sends through
@@ -663,6 +717,13 @@ CrisisSyncServer "1" -- "0..*" MessageEnvelope : returns
 
 ' ===== Server routing =====
 ServerMonitorView "1" -- "1" CrisisSyncServer : controls
+ServerMain "1" -- "1" CrisisSyncServer : configures DB through
+CrisisSyncServer "1" -- "0..*" Response : wraps into MessageEnvelope
+ReservationController "1" -- "0..*" ReservationResult : returns
+SettlementController "1" -- "0..*" CostSummary : calculates
+SettlementController "1" -- "0..*" SettlementResult : receives
+HistoryController "1" -- "0..*" IncidentHistory : builds
+HistoryController "1" -- "0..*" HistoryFilter : filters by
 CrisisSyncServer "1" -- "0..1" ServerEventListener : notifies
 CrisisSyncServer "1" -- "1" AuthenticationController : authorizes with
 CrisisSyncServer "1" -- "1" UserController : delegates to
@@ -737,6 +798,10 @@ Task "1" *-- "0..*" ResourceBundle : is assigned
 ResourceBundle "0..*" o-- "1..*" Resource : groups
 Task "1" *-- "0..*" Consumable : consumes
 Resource "0..*" -- "1" Location : located at
+Task "0..*" -- "0..1" Personnel : is commanded by
+Equipment "0..*" -- "1" Station : is based at
+StatusUpdate "1" o-- "0..*" Equipment : carries
+StatusUpdate "1" o-- "0..*" Task : carries
 Settlement "1" -- "1" CostSummary : charges
 SlaReport "1" *-- "0..*" SlaEntry : contains
 UtilizationReport "1" *-- "0..*" UtilizationEntry : contains

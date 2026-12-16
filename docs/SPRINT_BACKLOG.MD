@@ -1,5 +1,13 @@
 # Sprint Backlog — CrisisSync
 
+**Group Number:** 05
+
+**Team Members:**
+-   Eden Chen Ben Mergi | Student ID: 318568276
+-   Nicole Kaplinsky | Student ID: 322469685
+-   Dana Weiss | Student ID: 208103903
+-   Shahar Reichman | Student ID: 318400801
+
 This plan divides the project work into five weekly sprints. At the end of each
 sprint, update every task status to **Done** or **Carried over**.
 
@@ -14,13 +22,13 @@ sprint, update every task status to **Done** or **Carried over**.
 
 | Sprint | Sprint period | Main path |
 | :--- | :--- | :--- |
-| Sprint 1 | 20.11–26.11 | Activity diagrams, package structure, and ECB architecture |
-| Sprint 2 | 27.11–03.12 | Design patterns, ECB class diagram, and sequence diagrams |
-| Sprint 3 | 04.12–10.12 | MySQL setup, OCSF communication, and race-condition prevention |
-| Sprint 4 | 11.12–17.12 | JavaFX, OCSF broadcast, four stations, and Task 2 submission |
-| Sprint 5 | 18.12–24.12 | Integration testing, reliability checks, and final project handoff |
+| Sprint 1 | 25.11–29.11 | Activity diagrams, package structure, and ECB architecture |
+| Sprint 2 | 30.11–04.12 | Design patterns, ECB class diagram, and sequence diagrams |
+| Sprint 3 | 05.12–08.12 | MySQL setup, OCSF communication, and race-condition prevention |
+| Sprint 4 | 09.12–12.12 | JavaFX, OCSF broadcast, four stations, and Task 2 submission |
+| Sprint 5 | 13.12–16.12 | Integration testing, reliability checks, and final project handoff |
 
-## Sprint 1 — 20.11–26.11
+## Sprint 1 — 25.11–29.11
 
 **Sprint Goal:** Establish the system's main architecture and document its
 primary workflows.
@@ -31,7 +39,7 @@ primary workflows.
 | Define the package structure | 3 | Dana Weiss & Shahar Reichman | Done |
 | Define the Entity–Control–Boundary roles and package structure | 5 | Shahar Reichman | Done |
 
-## Sprint 2 — 27.11–03.12
+## Sprint 2 — 30.11–04.12
 
 **Sprint Goal:** Complete the design documentation needed to guide
 implementation.
@@ -42,7 +50,7 @@ implementation.
 | Complete the ECB Class Diagram | 5 | Eden Ben Mergi | Done |
 | Create the system Sequence diagrams | 5 | Eden Ben Mergi & Shahar Reichman | Done |
 
-## Sprint 3 — 04.12–10.12
+## Sprint 3 — 05.12–08.12
 
 **Sprint Goal:** Establish persistent data storage and reliable,
 concurrency-safe client-server communication.
@@ -53,7 +61,7 @@ concurrency-safe client-server communication.
 | Develop the OCSF client-server communication | 8 | Eden Ben Mergi | Done |
 | Implement and verify race-condition prevention | 6 | Eden Ben Mergi & Dana Weiss | Done |
 
-## Sprint 4 — 11.12–17.12
+## Sprint 4 — 09.12–12.12
 
 **Sprint Goal:** Deliver the integrated user interface and synchronized
 multi-station workflow, then submit Task 2.
@@ -65,7 +73,7 @@ multi-station workflow, then submit Task 2.
 | Configure and test four stations | 5 | Everyone | Done |
 | Prepare and submit Task 2 | 3 | Everyone | Done |
 
-## Sprint 5 — 18.12–24.12
+## Sprint 5 — 13.12–16.12
 
 **Sprint Goal:** Validate the integrated system, address any issues found, and
 prepare a clear handoff of the completed project.

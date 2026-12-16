@@ -1,6 +1,10 @@
 package server.control;
 
-/** Connection status of a client, shown on the server monitor (class diagram: enum ConnectionStatus). */
+/**
+ * Represents the connection status of a client.
+ * Used by the server monitor to display whether a client
+ * is connected to or disconnected from the server.
+ */
 public enum ConnectionStatus {
     CONNECTED,
     DISCONNECTED

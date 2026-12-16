@@ -11,22 +11,42 @@ public class TransactionManager {
 
     private final Connection connection;
 
+    /**
+     * Creates a transaction manager for the provided JDBC connection.
+     *
+     * @param connection the database connection used for the transaction
+     */
     public TransactionManager(Connection connection) {
+
         this.connection = connection;
     }
 
-    /** Starts the transaction: from now on nothing is saved until commit(). */
+
+    /**
+     * Disables auto-commit to allow multiple database operations
+     * within a single transaction.
+     *
+     * @throws SQLException if the connection cannot be configured
+     */
     public void beginTransaction() throws SQLException {
         connection.setAutoCommit(false);
     }
 
-    /** Saves all changes of the transaction and releases the row locks. */
+    /**
+     * Commits the transaction and releases its database locks.
+     *
+     * @throws SQLException if the commit or connection configuration fails
+     */
     public void commit() throws SQLException {
         connection.commit();
         connection.setAutoCommit(true);
     }
 
-    /** Cancels all changes of the transaction and releases the row locks. */
+    /**
+     * Rolls back the transaction and releases its database locks.
+     *
+     * @throws SQLException if the rollback or connection configuration fails
+     */
     public void rollback() throws SQLException {
         connection.rollback();
         connection.setAutoCommit(true);

@@ -14,7 +14,7 @@ import javafx.stage.Stage;
 import server.control.CrisisSyncServer;
 
 /** The server JavaFX application: collects startup configuration and opens the monitor screen. */
-public class ServerMain extends Application {  // JavaFX application of the server JAR
+public class ServerMain extends Application {
 
     /**
      * Shows the startup dialog for the MySQL password and the server port, passes the password
@@ -24,13 +24,13 @@ public class ServerMain extends Application {  // JavaFX application of the serv
      */
     @Override
     public void start(Stage primaryStage) {
-        Dialog<ServerConfiguration> dialog = new Dialog<>();  // startup dialog for the SQL password and the port
+        Dialog<ServerConfiguration> dialog = new Dialog<>();
         dialog.setTitle("CrisisSync Server Configuration");
         dialog.setHeaderText("Enter the database password and server port.");
 
-        PasswordField passwordField = new PasswordField();  // PasswordField hides the typed characters
+        PasswordField passwordField = new PasswordField();
         passwordField.setPromptText("Leave blank if no password is set");
-        TextField portField = new TextField("5555");  // default OCSF port
+        TextField portField = new TextField("5555");
         Label errorLabel = new Label();
         errorLabel.setStyle("-fx-text-fill: #b91c1c;");
 

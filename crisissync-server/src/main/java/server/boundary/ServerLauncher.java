@@ -3,20 +3,21 @@ package server.boundary;
 import javafx.application.Application;
 
 /**
- * Entry point of G05_Prototype_Server.jar.
- * A plain class (not a JavaFX Application) that starts ServerMain - the same technique as
- * ParkingGuiLauncher in exercise 6, to avoid the "JavaFX runtime components are missing" launch error.
+ * Entry point for the CrisisSync server application.
+ * Launches ServerMain as a JavaFX application.
  */
 public final class ServerLauncher {
 
-    /** Not instantiated: the class only holds main(). */
+    /**
+     * Prevents instantiation of this utility class.
+     */
     private ServerLauncher() {
     }
 
     /**
-     * Starts the server JavaFX application (ServerMain).
+     * Starts the server application.
      *
-     * @param args command-line arguments, passed on to JavaFX
+     * @param args command-line arguments passed to JavaFX
      */
     public static void main(String[] args) {
         Application.launch(ServerMain.class, args);

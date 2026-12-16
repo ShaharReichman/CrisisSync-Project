@@ -32,8 +32,7 @@ import java.net.InetAddress;
  * It talks only to server.control (CrisisSyncServer). Server events arrive on server threads,
  * so every screen change is wrapped in Platform.runLater.
  */
-public class ServerMonitorView extends ServerEventListener {  // extends ServerEventListener so the server can report events to this screen (Observer)
-
+public class ServerMonitorView extends ServerEventListener {
     private static final int COL_CLIENT = 0;
     private static final int COL_IP = 1;
     private static final int COL_HOST = 2;

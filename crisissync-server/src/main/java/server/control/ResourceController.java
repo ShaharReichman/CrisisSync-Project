@@ -20,7 +20,12 @@ import java.util.List;
  */
 public class ResourceController {
 
-    /** READ: returns all resources (the full equipment table). */
+    /**
+     * Retrieves all equipment records from the database.
+     *
+     * @return a list of all equipment items
+     * @throws SQLException if a database error occurs
+     */
     public List<Equipment> getAllResources() throws SQLException {
         try (Connection connection = DatabaseConfig.getConnection()) {
             return new ResourceDAO(connection).findAllResources();
@@ -28,11 +33,17 @@ public class ResourceController {
     }
 
     /**
-     * WRITE: updates the status and station of one equipment item, in one transaction:
-     * lock the row (SELECT ... FOR UPDATE), check it is still available, update, commit -
-     * or roll back and report a conflict.
+     * Updates an equipment item's status and station using pessimistic locking.
+     * Locks the row, checks availability, performs the update and commits
+     * the transaction. If the equipment cannot be reserved, the transaction
+     * is rolled back and a conflict result is returned.
      *
-     * @param officerId who performs the update (in the prototype: the client workstation number)
+     * @param equipmentId the ID of the equipment to update
+     * @param status the requested new resource status
+     * @param stationId the destination station ID
+     * @param officerId the workstation number identifying the operator
+     * @return the result of the update, including success or conflict details
+     * @throws SQLException if a database operation fails
      */
     public ReservationResult updateEquipment(int equipmentId, ResourceStatus status, int stationId, int officerId)
             throws SQLException {

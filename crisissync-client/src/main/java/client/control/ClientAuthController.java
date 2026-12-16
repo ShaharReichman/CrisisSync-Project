@@ -18,9 +18,9 @@ import java.util.concurrent.CompletionException;
  * The login operation only connects to the server using
  * the IP address and port provided by the user.
  */
-public class ClientAuthController {
+public class ClientAuthController {  // control class: owns the connection to the server
     /** The active connection to the central server. */
-    private EnhancedClient client;
+    private EnhancedClient client;  // the OCSF connection stays here; screens never receive it (ECB)
 
     /**
      * Establishes an asynchronous connection to the server.
@@ -41,14 +41,14 @@ public class ClientAuthController {
      * @return a CompletableFuture that completes when the connection is open
      */
     public CompletableFuture<Void> login(String ip, int port) {
-        return CompletableFuture.runAsync(() -> {
-            EnhancedClient newClient = new EnhancedClient(ip, port);
+        return CompletableFuture.runAsync(() -> {  // runs on a background thread so the UI does not freeze
+            EnhancedClient newClient = new EnhancedClient(ip, port);  // client for the IP and port the user typed
             try {
-                newClient.connect();
+                newClient.connect();  // opens the TCP connection to the server
             } catch (Exception ex) {
-                throw new CompletionException(ex);
+                throw new CompletionException(ex);  // failure is passed to the screen through the future
             }
-            client = newClient;
+            client = newClient;  // save the connection only after it opened successfully
         });
     }
 
@@ -59,11 +59,11 @@ public class ClientAuthController {
      * @return a resource controller bound to the open connection
      * @throws IllegalStateException if the client is not connected
      */
-    public ClientResourceController createResourceController(TaskListener listener) {
+    public ClientResourceController createResourceController(TaskListener listener) {  // screens get a controller, never the connection itself
         if (client == null) {
-            throw new IllegalStateException("Not connected to the server.");
+            throw new IllegalStateException("Not connected to the server.");  // guard: login() must succeed first
         }
-        return new ClientResourceController(client, listener);
+        return new ClientResourceController(client, listener);  // the new controller works over the open connection
     }
 
     /**
@@ -76,8 +76,8 @@ public class ClientAuthController {
      */
     public void logout() {
         if (client != null) {
-            client.disconnect();
-            client = null;
+            client.disconnect();  // close the socket; the server marks this client DISCONNECTED
+            client = null;  // forget the closed connection
         }
     }
 }

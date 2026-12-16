@@ -9,7 +9,7 @@ import javafx.stage.Stage;
  * Responsible for initializing the client user interface
  * and displaying the login screen when the application starts.
  */
-public class ClientMain extends Application {
+public class ClientMain extends Application {  // JavaFX application of the client JAR
     /**
      * Initializes and displays the primary JavaFX window.
      *
@@ -19,6 +19,6 @@ public class ClientMain extends Application {
      */
     @Override
     public void start(Stage primaryStage) {
-        new LoginView().show(primaryStage);
+        new LoginView().show(primaryStage);  // first screen: server IP and port
     }
 }

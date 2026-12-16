@@ -18,7 +18,7 @@ import common.entity.StatusUpdate;
  * Implementations that update JavaFX components must ensure
  * that UI changes are executed on the JavaFX Application Thread.
  */
-public abstract class TaskListener {
+public abstract class TaskListener {  // Observer: the screen implements this; the controller depends only on it
 
     /**
      * Notifies the observer that new resource data is available.
@@ -28,5 +28,5 @@ public abstract class TaskListener {
      *
      * @param update the latest resource information received from the server
      */
-    public abstract void refreshBoard(StatusUpdate update);
+    public abstract void refreshBoard(StatusUpdate update);  // called on every update from the server
 }

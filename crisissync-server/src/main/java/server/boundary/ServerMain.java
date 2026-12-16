@@ -14,17 +14,17 @@ import javafx.stage.Stage;
 import server.control.CrisisSyncServer;
 
 /** The server JavaFX application: collects startup configuration and opens the monitor screen. */
-public class ServerMain extends Application {
+public class ServerMain extends Application {  // JavaFX application of the server JAR
 
     @Override
     public void start(Stage primaryStage) {
-        Dialog<ServerConfiguration> dialog = new Dialog<>();
+        Dialog<ServerConfiguration> dialog = new Dialog<>();  // startup dialog for the SQL password and the port
         dialog.setTitle("CrisisSync Server Configuration");
         dialog.setHeaderText("Enter the database password and server port.");
 
-        PasswordField passwordField = new PasswordField();
+        PasswordField passwordField = new PasswordField();  // PasswordField hides the typed characters
         passwordField.setPromptText("Leave blank if no password is set");
-        TextField portField = new TextField("5555");
+        TextField portField = new TextField("5555");  // default OCSF port
         Label errorLabel = new Label();
         errorLabel.setStyle("-fx-text-fill: #b91c1c;");
 
@@ -39,28 +39,28 @@ public class ServerMain extends Application {
 
         ButtonType startButton = new ButtonType("Continue", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(startButton, ButtonType.CANCEL);
-        dialog.setResultConverter(button -> button == startButton
+        dialog.setResultConverter(button -> button == startButton  // turn the dialog result into a ServerConfiguration
                 ? new ServerConfiguration(passwordField.getText(), parsePort(portField.getText()))
                 : null);
 
-        dialog.getDialogPane().lookupButton(startButton).addEventFilter(
+        dialog.getDialogPane().lookupButton(startButton).addEventFilter(  // validate the port before the dialog closes
                 javafx.event.ActionEvent.ACTION, event -> {
                     try {
                         parsePort(portField.getText());
                     } catch (IllegalArgumentException ex) {
                         errorLabel.setText(ex.getMessage());
-                        event.consume();
+                        event.consume();  // invalid port: keep the dialog open
                     }
                 });
 
-        var configuration = dialog.showAndWait();
+        var configuration = dialog.showAndWait();  // wait until the user clicks Continue or Cancel
         if (configuration.isEmpty()) {
-            Platform.exit();
+            Platform.exit();  // Cancel closes the server application
             return;
         }
 
-        CrisisSyncServer.configureDatabase(configuration.get().password());
-        new ServerMonitorView().show(primaryStage, configuration.get().port());
+        CrisisSyncServer.configureDatabase(configuration.get().password());  // password goes to the control layer, never directly to the DAO (ECB)
+        new ServerMonitorView().show(primaryStage, configuration.get().port());  // open the monitor screen with the chosen port
     }
 
     private int parsePort(String value) {
@@ -75,5 +75,5 @@ public class ServerMain extends Application {
         }
     }
 
-    private record ServerConfiguration(String password, int port) { }
+    private record ServerConfiguration(String password, int port) { }  // holds the two values entered in the dialog
 }

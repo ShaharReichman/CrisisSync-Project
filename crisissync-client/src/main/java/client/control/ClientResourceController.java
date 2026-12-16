@@ -24,11 +24,11 @@ import java.util.concurrent.CompletableFuture;
  * The controller contains no JavaFX dependencies.
  * UI updates are delegated to TaskListener implementations.
  */
-public class ClientResourceController {
+public class ClientResourceController {  // control class for equipment requests from this client
     /** Communication client used to send requests to the server. */
-    private final EnhancedClient client;
+    private final EnhancedClient client;  // connection received from ClientAuthController
     /** Listener responsible for displaying resource updates. */
-    private final TaskListener listener;
+    private final TaskListener listener;  // the screen to notify about changes (Observer)
 
     /**
      * Creates a resource controller and registers a push listener.
@@ -41,12 +41,12 @@ public class ClientResourceController {
      * @param client the active OCSF client connection
      * @param listener the listener that receives resource updates
      */
-    ClientResourceController(EnhancedClient client, TaskListener listener) {
+    ClientResourceController(EnhancedClient client, TaskListener listener) {  // package-private: only ClientAuthController can create it
         this.client = client;
         this.listener = listener;
         // Live sync: every push from the server refreshes the screen.
-        client.onPush(PushType.RESOURCES_UPDATED,
-                envelope -> listener.refreshBoard(envelope.payloadAs(StatusUpdate.class)));
+        client.onPush(PushType.RESOURCES_UPDATED,  // subscribe to the server's RESOURCES_UPDATED broadcast
+                envelope -> listener.refreshBoard(envelope.payloadAs(StatusUpdate.class)));  // each push carries the full equipment list for the screen
     }
 
     /**
@@ -62,12 +62,12 @@ public class ClientResourceController {
      * @return a CompletableFuture containing the latest resource data
      */
     public CompletableFuture<StatusUpdate> loadResources() {
-        return client.sendRequest(ActionType.GET_RESOURCES, null).thenApply(response -> {
-            if (!response.isOk()) {
+        return client.sendRequest(ActionType.GET_RESOURCES, null).thenApply(response -> {  // request the full equipment list from the server
+            if (!response.isOk()) {  // the server returned an error
                 throw new IllegalStateException("Loading resources failed: " + response.getErrorMessage());
             }
-            StatusUpdate update = response.payloadAs(StatusUpdate.class);
-            listener.refreshBoard(update);
+            StatusUpdate update = response.payloadAs(StatusUpdate.class);  // read the equipment list from the reply
+            listener.refreshBoard(update);  // hand the data to the screen
             return update;
         });
     }
@@ -89,16 +89,16 @@ public class ClientResourceController {
      */
     public CompletableFuture<ReservationResult> updateEquipment(int equipmentId, ResourceStatus status, int stationId) {
         // Construct a request object with the values used by the server.
-        Equipment request = new Equipment(equipmentId, null, status, stationId, 0, null, 0);
-        return client.sendRequest(ActionType.UPDATE_EQUIPMENT, request).thenApply(response -> toResult(equipmentId, response));
+        Equipment request = new Equipment(equipmentId, null, status, stationId, 0, null, 0);  // only id, status and station are used by the server
+        return client.sendRequest(ActionType.UPDATE_EQUIPMENT, request).thenApply(response -> toResult(equipmentId, response));  // send the update; the reply arrives asynchronously
     }
 
     /** Translates the server reply into a ReservationResult, so the screen never reads protocol messages. */
     private ReservationResult toResult(int equipmentId, MessageEnvelope response) {
-        if (response.isOk()) {
+        if (response.isOk()) {  // OK: this client won the update
             return new ReservationResult(true, List.of(), "Equipment #" + equipmentId + " updated successfully.");
         }
-        return new ReservationResult(false, List.of(equipmentId),
+        return new ReservationResult(false, List.of(equipmentId),  // CONFLICT: another client reserved this item first
                 response.getStatus() + ": " + response.getErrorMessage());
     }
 }

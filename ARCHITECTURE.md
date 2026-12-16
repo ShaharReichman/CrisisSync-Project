@@ -58,7 +58,7 @@ classes (see section 4).
 3. The server returns an `OK` or `CONFLICT` response to the requesting client.
 4. After every successful update, the server pushes a `RESOURCES_UPDATED`
    message with the full equipment list to all connected clients
-   (`ClientSessionManager.broadcast`, equivalent to OCSF `sendToAllClients`).
+   (`sendToAllClients(...)`, inherited by `CrisisSyncServer` from OCSF `AbstractServer`).
    Every client screen refreshes automatically, without polling.
 
 ### Running the prototype (4 stations)

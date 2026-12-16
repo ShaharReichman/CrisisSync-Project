@@ -41,10 +41,10 @@ import java.util.List;
  * UI changes triggered by asynchronous responses are scheduled on the
  * JavaFX Application Thread using Platform.runLater.
  */
-public class LogisticsView extends TaskListener {
+public class LogisticsView extends TaskListener {  // extends TaskListener so the controller can push updates to this screen (Observer)
 
     /** The three statuses the prototype allows (assignment Part B). */
-    private static final List<ResourceStatus> PROTOTYPE_STATUSES =
+    private static final List<ResourceStatus> PROTOTYPE_STATUSES =  // the three statuses offered in the ComboBox
             List.of(ResourceStatus.AVAILABLE, ResourceStatus.RESERVED, ResourceStatus.OUT_OF_SERVICE);
     /** Formats the timestamp shown after each live synchronization. */
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss");
@@ -55,7 +55,7 @@ public class LogisticsView extends TaskListener {
     /** Server address displayed in the connection indicator. */
     private final String serverInfo;
     /** Observable rows backing the equipment table. */
-    private final ObservableList<Equipment> equipmentData = FXCollections.observableArrayList();
+    private final ObservableList<Equipment> equipmentData = FXCollections.observableArrayList();  // table rows; the TableView redraws automatically when this list changes
 
     private TableView<Equipment> equipmentTable;
     private ComboBox<ResourceStatus> statusComboBox;
@@ -72,7 +72,7 @@ public class LogisticsView extends TaskListener {
      */
     public LogisticsView(ClientAuthController authController, String serverInfo) {
         this.authController = authController;
-        this.resourceController = authController.createResourceController(this);
+        this.resourceController = authController.createResourceController(this);  // controller that sends requests and listens for server pushes
         this.serverInfo = serverInfo;
     }
 
@@ -95,25 +95,25 @@ public class LogisticsView extends TaskListener {
         lastSyncLabel.setStyle("-fx-text-fill: #475569;");
 
         Button reloadButton = new Button("Reload Data");
-        reloadButton.setOnAction(e -> clickReload());
+        reloadButton.setOnAction(e -> clickReload());  // Reload Data asks the server for the full list again
 
         Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
+        HBox.setHgrow(spacer, Priority.ALWAYS);  // spacer pushes the sync/connection labels to the right
         HBox topBar = new HBox(15, headerLabel, spacer, lastSyncLabel, connLabel, reloadButton);
         topBar.setAlignment(Pos.CENTER_LEFT);
 
-        alertBannerLabel = new Label("Ready. Select an equipment row below to update or reserve.");
+        alertBannerLabel = new Label("Ready. Select an equipment row below to update or reserve.");  // green/red banner for success and conflict messages
         alertBannerLabel.setMaxWidth(Double.MAX_VALUE);
         alertBannerLabel.setPadding(new Insets(10, 14, 10, 14));
         alertBannerLabel.setStyle("-fx-background-color: #e2e8f0; -fx-text-fill: #1e293b; "
                 + "-fx-font-weight: bold; -fx-background-radius: 6;");
 
-        equipmentTable = new TableView<>(equipmentData);
+        equipmentTable = new TableView<>(equipmentData);  // the table is bound to equipmentData
         equipmentTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
 
         // Lambda cell value factories (exercise 6 style, no PropertyValueFactory)
         TableColumn<Equipment, Integer> idCol = new TableColumn<>("ID");
-        idCol.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue().getResourceId()));
+        idCol.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue().getResourceId()));  // each column reads one getter of the Equipment row
         TableColumn<Equipment, String> typeCol = new TableColumn<>("Equipment Type");
         typeCol.setCellValueFactory(c -> new SimpleStringProperty(String.valueOf(c.getValue().getType())));
         TableColumn<Equipment, String> statusCol = new TableColumn<>("Status");
@@ -125,7 +125,7 @@ public class LogisticsView extends TaskListener {
         TableColumn<Equipment, String> updatedCol = new TableColumn<>("Last Status Update");
         updatedCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getFormattedLastUpdate()));
         TableColumn<Equipment, Integer> versionCol = new TableColumn<>("Version");
-        versionCol.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue().getVersion()));
+        versionCol.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue().getVersion()));  // version shows how many times the row was updated
         equipmentTable.getColumns().add(idCol);
         equipmentTable.getColumns().add(typeCol);
         equipmentTable.getColumns().add(statusCol);
@@ -137,7 +137,7 @@ public class LogisticsView extends TaskListener {
         selectedItemLabel = new Label("Selected Equipment: None");
         selectedItemLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #334155;");
 
-        statusComboBox = new ComboBox<>(FXCollections.observableArrayList(PROTOTYPE_STATUSES));
+        statusComboBox = new ComboBox<>(FXCollections.observableArrayList(PROTOTYPE_STATUSES));  // ComboBox with Available / Reserved / OutOfService
         statusComboBox.setPromptText("Select Status");
 
         stationIdField = new TextField();
@@ -148,7 +148,7 @@ public class LogisticsView extends TaskListener {
         updateButton.setStyle("-fx-background-color: #0284c7; -fx-text-fill: white; "
                 + "-fx-font-weight: bold; -fx-padding: 7 16;");
 
-        equipmentTable.getSelectionModel().selectedItemProperty().addListener((obs, oldSel, newSel) -> {
+        equipmentTable.getSelectionModel().selectedItemProperty().addListener((obs, oldSel, newSel) -> {  // fill the edit fields when the user selects a row
             if (newSel != null) {
                 selectedItemLabel.setText("Selected: #" + newSel.getResourceId() + " (" + newSel.getType()
                         + ") [v" + newSel.getVersion() + "]");
@@ -157,7 +157,7 @@ public class LogisticsView extends TaskListener {
             }
         });
 
-        updateButton.setOnAction(e -> onUpdateButton());
+        updateButton.setOnAction(e -> onUpdateButton());  // Update / Reserve button sends the request
 
         HBox controlsBox = new HBox(12, selectedItemLabel, new Label("New Status:"), statusComboBox,
                 new Label("Station ID:"), stationIdField, updateButton);
@@ -166,14 +166,14 @@ public class LogisticsView extends TaskListener {
         controlsBox.setStyle("-fx-background-color: #ffffff; -fx-border-color: #cbd5e1; "
                 + "-fx-border-radius: 6; -fx-background-radius: 6;");
 
-        VBox root = new VBox(14, topBar, alertBannerLabel, equipmentTable, controlsBox);
+        VBox root = new VBox(14, topBar, alertBannerLabel, equipmentTable, controlsBox);  // page layout: top bar, banner, table, edit controls
         root.setPadding(new Insets(18));
         root.setStyle("-fx-background-color: #f1f5f9;");
-        VBox.setVgrow(equipmentTable, Priority.ALWAYS);
+        VBox.setVgrow(equipmentTable, Priority.ALWAYS);  // the table takes all remaining height
 
-        stage.setOnCloseRequest(event -> authController.logout());
+        stage.setOnCloseRequest(event -> authController.logout());  // closing the window disconnects from the server (server shows DISCONNECTED)
         stage.setTitle("CrisisSync - Client Workstation");
-        stage.setScene(new Scene(root, 980, 560));
+        stage.setScene(new Scene(root, 980, 560));  // 980x560 main window
         stage.show();
 
         clickReload(); // first load of the table
@@ -186,8 +186,8 @@ public class LogisticsView extends TaskListener {
      * on the JavaFX Application Thread.
      */
     public void clickReload() {
-        resourceController.loadResources().exceptionally(error -> {
-            Platform.runLater(() -> showConflictAlert("Could not load data: " + rootMessage(error)));
+        resourceController.loadResources().exceptionally(error -> {  // async request; the table is filled by refreshBoard when the reply arrives
+            Platform.runLater(() -> showConflictAlert("Could not load data: " + rootMessage(error)));  // UI changes must run on the JavaFX thread
             return null;
         });
     }
@@ -203,8 +203,8 @@ public class LogisticsView extends TaskListener {
      * @param stationId requested station identifier
      */
     public void clickUpdateEquipment(int equipmentId, ResourceStatus status, int stationId) {
-        resourceController.updateEquipment(equipmentId, status, stationId)
-                .whenComplete((result, error) -> Platform.runLater(() -> showResult(result, error)));
+        resourceController.updateEquipment(equipmentId, status, stationId)  // the server decides success or conflict (row lock in MySQL)
+                .whenComplete((result, error) -> Platform.runLater(() -> showResult(result, error)));  // show the result on the JavaFX thread
     }
 
     /**
@@ -216,16 +216,16 @@ public class LogisticsView extends TaskListener {
      * @param update latest equipment snapshot delivered to the listener
      */
     @Override
-    public void refreshBoard(StatusUpdate update) {
+    public void refreshBoard(StatusUpdate update) {  // called by the controller on every RESOURCES_UPDATED push from the server
         if (update == null) {
             return;
         }
-        Platform.runLater(() -> {
+        Platform.runLater(() -> {  // pushes arrive on a network thread; move to the JavaFX thread
             if (equipmentTable == null) {
                 return; // a push arrived before the screen was built; the first load will fill the table
             }
-            updateTableData(update.getResources());
-            lastSyncLabel.setText("Last sync: " + LocalTime.now().format(TIME));
+            updateTableData(update.getResources());  // replace the table contents with the server's current data
+            lastSyncLabel.setText("Last sync: " + LocalTime.now().format(TIME));  // show when the screen was last synchronized
         });
     }
 
@@ -235,7 +235,7 @@ public class LogisticsView extends TaskListener {
      * Displays an error message when required input is missing or invalid.
      */
     private void onUpdateButton() {
-        Equipment selected = equipmentTable.getSelectionModel().getSelectedItem();
+        Equipment selected = equipmentTable.getSelectionModel().getSelectedItem();  // the row the user selected in the table
         if (selected == null) {
             showConflictAlert("Please select an equipment item from the table first.");
             return;
@@ -247,12 +247,12 @@ public class LogisticsView extends TaskListener {
         }
         int newStationId;
         try {
-            newStationId = Integer.parseInt(stationIdField.getText().trim());
+            newStationId = Integer.parseInt(stationIdField.getText().trim());  // station ID must be a number
         } catch (NumberFormatException ex) {
             showConflictAlert("Station ID must be a valid integer.");
             return;
         }
-        clickUpdateEquipment(selected.getResourceId(), newStatus, newStationId);
+        clickUpdateEquipment(selected.getResourceId(), newStatus, newStationId);  // validated input goes to the controller
     }
 
     /**
@@ -264,10 +264,10 @@ public class LogisticsView extends TaskListener {
     private void showResult(ReservationResult result, Throwable error) {
         if (error != null) {
             showConflictAlert("Request failed: " + rootMessage(error));
-        } else if (result.isSuccess()) {
+        } else if (result.isSuccess()) {  // green banner: this client won the update
             showSuccessAlert(result.getMessage());
         } else {
-            showConflictAlert(result.getMessage());
+            showConflictAlert(result.getMessage());  // red banner: another client reserved it first (conflict)
         }
     }
 
@@ -279,12 +279,12 @@ public class LogisticsView extends TaskListener {
      */
     private void updateTableData(List<Equipment> updatedList) {
         Equipment currentSel = equipmentTable.getSelectionModel().getSelectedItem();
-        Integer selectedId = (currentSel != null) ? currentSel.getResourceId() : null;
-        equipmentData.setAll(updatedList);
+        Integer selectedId = (currentSel != null) ? currentSel.getResourceId() : null;  // remember the selected row before refreshing
+        equipmentData.setAll(updatedList);  // update all rows at once
         if (selectedId != null) {
             for (Equipment item : equipmentData) {
                 if (item.getResourceId() == selectedId) {
-                    equipmentTable.getSelectionModel().select(item);
+                    equipmentTable.getSelectionModel().select(item);  // select the same item again after the refresh
                     break;
                 }
             }

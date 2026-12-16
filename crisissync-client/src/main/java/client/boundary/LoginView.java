@@ -115,14 +115,14 @@ public class LoginView {
     public void clickLogin(String ip, int port) {
         connectButton.setDisable(true);
         statusLabel.setText("Connecting to " + ip + ":" + port + "...");
-        authController.login(ip, port).whenComplete((client, error) -> Platform.runLater(() -> {
+        authController.login(ip, port).whenComplete((ignored, error) -> Platform.runLater(() -> {
             connectButton.setDisable(false);
             if (error != null) {
                 Throwable cause = (error.getCause() != null) ? error.getCause() : error;
                 showError("Connection failed: " + cause.getMessage());
                 return;
             }
-            new LogisticsView(authController, client, ip + ":" + port).show(stage);
+            new LogisticsView(authController, ip + ":" + port).show(stage);
         }));
     }
 

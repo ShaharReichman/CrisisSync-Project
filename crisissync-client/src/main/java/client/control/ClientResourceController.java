@@ -1,6 +1,7 @@
 package client.control;
 
 import common.entity.Equipment;
+import common.entity.ReservationResult;
 import common.entity.ResourceStatus;
 import common.entity.StatusUpdate;
 import common.protocol.ActionType;
@@ -8,6 +9,7 @@ import common.protocol.PushType;
 import il.ac.braude.ocsfplus.client.EnhancedClient;
 import il.ac.braude.ocsfplus.protocol.MessageEnvelope;
 
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -34,10 +36,12 @@ public class ClientResourceController {
      * The listener receives RESOURCES_UPDATED notifications from
      * the server and forwards the updated resource data to the screen.
      *
+     * Created only by ClientAuthController, so screens never handle the connection.
+     *
      * @param client the active OCSF client connection
      * @param listener the listener that receives resource updates
      */
-    public ClientResourceController(EnhancedClient client, TaskListener listener) {
+    ClientResourceController(EnhancedClient client, TaskListener listener) {
         this.client = client;
         this.listener = listener;
         // Live sync: every push from the server refreshes the screen.
@@ -81,11 +85,20 @@ public class ClientResourceController {
      * @param equipmentId the unique identifier of the equipment
      * @param status the requested equipment status
      * @param stationId the destination station identifier
-     * @return a CompletableFuture containing the server response
+     * @return a CompletableFuture containing the result (success, or the conflict message)
      */
-    public CompletableFuture<MessageEnvelope> updateEquipment(int equipmentId, ResourceStatus status, int stationId) {
+    public CompletableFuture<ReservationResult> updateEquipment(int equipmentId, ResourceStatus status, int stationId) {
         // Construct a request object with the values used by the server.
         Equipment request = new Equipment(equipmentId, null, status, stationId, 0, null, 0);
-        return client.sendRequest(ActionType.UPDATE_EQUIPMENT, request);
+        return client.sendRequest(ActionType.UPDATE_EQUIPMENT, request).thenApply(response -> toResult(equipmentId, response));
+    }
+
+    /** Translates the server reply into a ReservationResult, so the screen never reads protocol messages. */
+    private ReservationResult toResult(int equipmentId, MessageEnvelope response) {
+        if (response.isOk()) {
+            return new ReservationResult(true, List.of(), "Equipment #" + equipmentId + " updated successfully.");
+        }
+        return new ReservationResult(false, List.of(equipmentId),
+                response.getStatus() + ": " + response.getErrorMessage());
     }
 }

@@ -82,7 +82,8 @@ public class CrisisSyncServer extends EnhancedServer {
 
         log(who + " WON the lock: UPDATE committed. " + result.getMessage());
         StatusUpdate update = new StatusUpdate(resourceController.getAllResources());
-        int delivered = getSessionManager().broadcast(MessageEnvelope.push(PushType.RESOURCES_UPDATED, update));
+        sendToAllClients(MessageEnvelope.push(PushType.RESOURCES_UPDATED, update)); // inherited from AbstractServer
+        int delivered = getSessionManager().getConnectedCount();
         log("Broadcast: RESOURCES_UPDATED sent to " + delivered + " connected clients (sendToAllClients)");
         return MessageEnvelope.ok(request, update);
     }

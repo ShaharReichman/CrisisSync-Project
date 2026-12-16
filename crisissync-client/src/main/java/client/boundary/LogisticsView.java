@@ -4,10 +4,9 @@ import client.control.ClientAuthController;
 import client.control.ClientResourceController;
 import client.control.TaskListener;
 import common.entity.Equipment;
+import common.entity.ReservationResult;
 import common.entity.ResourceStatus;
 import common.entity.StatusUpdate;
-import il.ac.braude.ocsfplus.client.EnhancedClient;
-import il.ac.braude.ocsfplus.protocol.MessageEnvelope;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -69,12 +68,11 @@ public class LogisticsView extends TaskListener {
      * Creates the logistics screen and its resource controller.
      *
      * @param authController controller managing the client connection
-     * @param client connected OCSF client used for server communication
      * @param serverInfo server address text shown in the screen header
      */
-    public LogisticsView(ClientAuthController authController, EnhancedClient client, String serverInfo) {
+    public LogisticsView(ClientAuthController authController, String serverInfo) {
         this.authController = authController;
-        this.resourceController = new ClientResourceController(client, this);
+        this.resourceController = authController.createResourceController(this);
         this.serverInfo = serverInfo;
     }
 
@@ -206,7 +204,7 @@ public class LogisticsView extends TaskListener {
      */
     public void clickUpdateEquipment(int equipmentId, ResourceStatus status, int stationId) {
         resourceController.updateEquipment(equipmentId, status, stationId)
-                .whenComplete((response, error) -> Platform.runLater(() -> showResult(equipmentId, response, error)));
+                .whenComplete((result, error) -> Platform.runLater(() -> showResult(result, error)));
     }
 
     /**
@@ -260,17 +258,16 @@ public class LogisticsView extends TaskListener {
     /**
      * Displays the outcome of an equipment update request.
      *
-     * @param equipmentId equipment identifier shown in success feedback
-     * @param response server response when the request completed normally
+     * @param result outcome returned by ClientResourceController when the request completed normally
      * @param error asynchronous failure, if one occurred
      */
-    private void showResult(int equipmentId, MessageEnvelope response, Throwable error) {
+    private void showResult(ReservationResult result, Throwable error) {
         if (error != null) {
             showConflictAlert("Request failed: " + rootMessage(error));
-        } else if (response.isOk()) {
-            showSuccessAlert("Equipment #" + equipmentId + " updated successfully.");
+        } else if (result.isSuccess()) {
+            showSuccessAlert(result.getMessage());
         } else {
-            showConflictAlert(response.getStatus() + ": " + response.getErrorMessage());
+            showConflictAlert(result.getMessage());
         }
     }
 

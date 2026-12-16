@@ -34,12 +34,14 @@ public class ClientAuthController {
      * If the connection fails, the exception is wrapped in a
      * CompletionException and propagated through the future.
      *
+     * The connection stays inside this controller; screens never receive it (ECB).
+     *
      * @param ip the server IP address or hostname
      * @param port the server port number
-     * @return a CompletableFuture containing the connected client
+     * @return a CompletableFuture that completes when the connection is open
      */
-    public CompletableFuture<EnhancedClient> login(String ip, int port) {
-        return CompletableFuture.supplyAsync(() -> {
+    public CompletableFuture<Void> login(String ip, int port) {
+        return CompletableFuture.runAsync(() -> {
             EnhancedClient newClient = new EnhancedClient(ip, port);
             try {
                 newClient.connect();
@@ -47,8 +49,21 @@ public class ClientAuthController {
                 throw new CompletionException(ex);
             }
             client = newClient;
-            return newClient;
         });
+    }
+
+    /**
+     * Creates the resource controller that works over the current server connection.
+     *
+     * @param listener the screen that receives resource updates
+     * @return a resource controller bound to the open connection
+     * @throws IllegalStateException if the client is not connected
+     */
+    public ClientResourceController createResourceController(TaskListener listener) {
+        if (client == null) {
+            throw new IllegalStateException("Not connected to the server.");
+        }
+        return new ClientResourceController(client, listener);
     }
 
     /**

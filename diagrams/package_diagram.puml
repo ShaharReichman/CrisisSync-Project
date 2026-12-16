@@ -27,7 +27,6 @@ package jdbc <<Frame>> {
 client.boundary ..> client.control : <<import>>
 client.boundary ..> javafx : <<import>>
 client.boundary ..> common.entity : <<import>>
-client.boundary ..> "braude-ocsf-plus" : <<import>>
 client.control ..> "braude-ocsf-plus" : <<import>>
 client.control ..> common.protocol : <<import>>
 client.control ..> common.entity : <<import>>

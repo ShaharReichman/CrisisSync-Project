@@ -77,29 +77,29 @@ classes (see section 4).
 
 ### 3.1 Activity Diagram — Process 1: Reserve Resource Bundle for Task
 
-![Activity diagram - resource reservation](other%20files/activity_process1_reservation.PNG)
+![Activity diagram - resource reservation](diagrams/activity_process1_reservation.png)
 
 ### 3.2 Activity Diagram — Process 2: Generate and View SLA Report
 
-![Activity diagram - SLA report](other%20files/activity_process2_sla_report.png)
+![Activity diagram - SLA report](diagrams/activity_process2_sla_report.png)
 
 ### 3.3 ECB Class Diagram
 
-![ECB class diagram](other%20files/ECB_Class_Diagram.png)
+![ECB class diagram](diagrams/ECB_Class_Diagram.png)
 
 ### 3.4 Sequence Diagram 1 — Reserve Resource Bundle (incl. Race Condition, Cancellation, Completion)
 
-![Sequence diagram 1 - reservation](other%20files/sequence1_reservation.png)
+![Sequence diagram 1 - reservation](diagrams/sequence1_reservation.png)
 
 ### 3.5 Sequence Diagram 2 — Generate and View SLA Reports
 
-![Sequence diagram 2 - SLA report](other%20files/sequence_process2_sla_report.png)
+![Sequence diagram 2 - SLA report](diagrams/sequence_process2_sla_report.png)
 
 ### 3.6 Package Diagram
 
-![Package diagram](other%20files/package_diagram.png)
+![Package diagram](diagrams/package_diagram.png)
 
-PlantUML sources for all diagrams are in the `diagrams/` folder. The full
+PlantUML sources (`.puml`) and PNG images of all diagrams are in the `diagrams/` folder. The full
 Visual Paradigm 18.1 model is `G05_Assignment2.vpp`.
 
 ---
@@ -205,4 +205,4 @@ the client table, so the change is visible in MySQL Workbench.
    conflict message. All three tables refresh to the same state, and the server
    log records `WON the lock` for the winner and `BLOCKED (conflict)` for the
    other two. `SELECT * FROM Equipment` in MySQL Workbench confirms the stored
-   state.
+   state.

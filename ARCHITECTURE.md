@@ -89,7 +89,7 @@ classes (see section 4).
 
 ### 3.4 Sequence Diagram 1 — Reserve Resource Bundle (incl. Race Condition, Cancellation, Completion)
 
-![Sequence diagram 1 - reservation](diagrams/sequence1_reservation%20(3).png)
+![Sequence diagram 1 - reservation](diagrams/sequence1_reservation.png)
 
 ### 3.5 Sequence Diagram 2 — Generate and View SLA Reports
 

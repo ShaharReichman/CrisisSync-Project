@@ -1,6 +1,6 @@
 # Sprint Backlog — CrisisSync
 
-This plan divides the project work into four weekly sprints. At the end of each
+This plan divides the project work into five weekly sprints. At the end of each
 sprint, update every task status to **Done** or **Carried over**.
 
 ## Scrum Master Responsibilities
@@ -18,6 +18,7 @@ sprint, update every task status to **Done** or **Carried over**.
 | Sprint 2 | 27.11–03.12 | Design patterns, ECB class diagram, and sequence diagrams |
 | Sprint 3 | 04.12–10.12 | MySQL setup, OCSF communication, and race-condition prevention |
 | Sprint 4 | 11.12–17.12 | JavaFX, OCSF broadcast, four stations, and Task 2 submission |
+| Sprint 5 | 18.12–24.12 | Integration testing, reliability checks, and final project handoff |
 
 ## Sprint 1 — 20.11–26.11
 
@@ -38,7 +39,7 @@ implementation.
 | Product Backlog task | Estimate (hours) | Responsible student | End-of-sprint status |
 | :--- | ---: | :--- | :--- |
 | Complete the Design Pattern design | 4 | Dana Weiss | Done |
-| Complete the ECB Class Diagram | 5 | Nicole Kaplinsky | Done |
+| Complete the ECB Class Diagram | 5 | Eden Ben Mergi | Done |
 | Create the system Sequence diagrams | 5 | Eden Ben Mergi & Shahar Reichman | Done |
 
 ## Sprint 3 — 04.12–10.12
@@ -49,7 +50,7 @@ concurrency-safe client-server communication.
 | Product Backlog task | Estimate (hours) | Responsible student | End-of-sprint status |
 | :--- | ---: | :--- | :--- |
 | Set up the MySQL database and required schema | 5 | Nicole Kaplinsky & Dana Weiss & Eden Ben Mergi| Done |
-| Develop the OCSF client-server communication | 8 | Nicole Kaplinsky | Done |
+| Develop the OCSF client-server communication | 8 | Eden Ben Mergi | Done |
 | Implement and verify race-condition prevention | 6 | Eden Ben Mergi & Dana Weiss | Done |
 
 ## Sprint 4 — 11.12–17.12
@@ -63,6 +64,18 @@ multi-station workflow, then submit Task 2.
 | Implement OCSF broadcast for shared updates | 5 | Nicole Kaplinsky | Done |
 | Configure and test four stations | 5 | Everyone | Done |
 | Prepare and submit Task 2 | 3 | Everyone | Done |
+
+## Sprint 5 — 18.12–24.12
+
+**Sprint Goal:** Validate the integrated system, address any issues found, and
+prepare a clear handoff of the completed project.
+
+| Product Backlog task | Estimate (hours) | Responsible student | End-of-sprint status |
+| :--- | ---: | :--- | :--- |
+| Run end-to-end tests across the client, server, database, and four stations | 4 | Everyone | Pending |
+| Verify simultaneous updates, locking, and broadcast synchronization | 4 | Everyone | Pending |
+| Review startup, connection, and database failure handling; document setup steps | 4 | Everyone | Pending |
+| Complete final regression review and prepare the project handoff/demo | 4 | Everyone | Pending |
 
 ## Definition of Done
 

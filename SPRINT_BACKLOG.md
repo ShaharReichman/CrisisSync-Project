@@ -90,7 +90,7 @@ did the work, as recorded in the sprint tables.
 | Sprint 2 | 30.11–04.12 | Design patterns, ECB class diagram, and sequence diagrams |
 | Sprint 3 | 05.12–08.12 | MySQL setup, OCSF communication, and race-condition prevention |
 | Sprint 4 | 09.12–12.12 | JavaFX, OCSF broadcast, four stations, and Task 2 submission |
-| Sprint 5 | 13.12–16.12 | Integration testing, reliability checks, and final project handoff |
+| Sprint 5 | 13.12–17.12 | Integration testing, ECB alignment of code and model, final UML model, and Task 2 submission |
 
 ## Sprint 1 — 25.11–29.11
 
@@ -135,19 +135,20 @@ multi-station workflow, then submit Task 2.
 | PB-08 Develop the JavaFX user interface | 8 | Nicole Kaplinsky | Done |
 | PB-09 Implement OCSF broadcast for shared updates | 5 | Nicole Kaplinsky | Done |
 | PB-11 Configure and test four stations | 5 | Everyone | Done |
-| PB-11 Prepare and submit Task 2 | 3 | Everyone | Done |
+| PB-11 Prepare and submit Task 2 | 3 | Everyone | Carried over |
 
-## Sprint 5 — 13.12–16.12
+## Sprint 5 — 13.12–17.12
 
-**Sprint Goal:** Validate the integrated system, address any issues found, and
-prepare a clear handoff of the completed project.
+**Sprint Goal:** Validate the integrated system, align the code and the UML model,
+and submit Task 2.
 
 | Product Backlog task | Estimate (hours) | Responsible student | End-of-sprint status |
 | :--- | ---: | :--- | :--- |
-| PB-11 Run end-to-end tests across the client, server, database, and four stations | 4 | Everyone | Done |
-| PB-07 Verify simultaneous updates, locking, and broadcast synchronization | 4 | Everyone | Done |
-| PB-11 Review startup, connection, and database failure handling; document setup steps | 4 | Everyone | Done |
-| PB-11 Complete final regression review and prepare the project handoff/demo | 4 | Everyone | Done |
+| PB-10 Develop the JavaFX server monitor and the server startup dialog (SQL password and port) | 5 | Dana Weiss & Nicole Kaplinsky | Done |
+| PB-11 End-to-end and concurrency testing (updates, locking, live broadcast) | 8 | Everyone | Done |
+| PB-08 Align the code with the ECB rules and document the code | 6 | Dana Weiss & Nicole Kaplinsky | Done |
+| PB-01–PB-04 Finalize the UML model and merge all diagrams into G05_Assignment2.vpp | 6 | Shahar Reichman & Dana Weiss | Done |
+| PB-11 Organize the repository, build the JARs, and submit Task 2 | 4 | Everyone | Done |
 
 ## Definition of Done
 

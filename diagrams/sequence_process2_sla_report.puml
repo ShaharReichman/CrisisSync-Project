@@ -13,8 +13,8 @@ boundary "scheduler : ReportScheduler" as Sched
 control "reportCtrl : ReportController" as RC
 control "factory : ReportGeneratorFactory" as Factory
 control "generator : SLAReportGenerator" as Gen
-control "reportDao : ReportDao" as RDao
-control "incidentDao : IncidentDao" as IDao
+control "reportDao : ReportDAO" as RDao
+control "incidentDao : IncidentDAO" as IDao
 entity "report : SlaReport" as Report
 entity "entry : SlaEntry" as Entry
 

@@ -3,13 +3,14 @@ title CrisisSync - ECB Class Diagram
 hide empty members
 skinparam linetype ortho
 
- class ClientApp <<boundary>> {
-  +start(stage : Stage)
- }
- class LoginView <<boundary>> {
-  +clickLogin(ip : String, port : int, username : String, password : String)
-  +showError(message : String)
- }
+class ClientMain <<boundary>> {
+  +start(primaryStage : Stage) : void
+}
+class LoginView <<boundary>> {
+  +show(primaryStage : Stage) : void
+  +clickLogin(ip : String, port : int) : void
+  +showError(message : String) : void
+}
  class DispatcherDashboardView <<boundary>> {
   +clickOpenIncident(name : String, type : IncidentType, location : Location)
   +clickAddTask(incidentId : int, task : Task)
@@ -40,11 +41,13 @@ skinparam linetype ortho
   +showAssignedTask(task : Task)
   +refreshBoard(update : StatusUpdate)
  }
- class LogisticsView <<boundary>> {
-  +clickUpdateEquipment(equipmentId : int, status : ResourceStatus, stationId : int)
+class LogisticsView <<boundary>> {
+  +show(stage : Stage) : void
+  +clickReload() : void
+  +clickUpdateEquipment(equipmentId : int, status : ResourceStatus, stationId : int) : void
+  +refreshBoard(update : StatusUpdate) : void
   +clickUpdateAvailability(personnelId : int, status : ResourceStatus)
-  +refreshBoard(update : StatusUpdate)
- }
+}
  class AdminView <<boundary>> {
   +clickSaveUser(user : User)
   +clickLoadData(filePath : String)
@@ -62,17 +65,16 @@ skinparam linetype ortho
   +displayReport(report : UtilizationReport)
   +showError(message : String)
  }
-
- abstract class TaskListener <<control>> {
-  +{abstract} refreshBoard(update : StatusUpdate)
- }
+abstract class TaskListener <<control>> {
+  +{abstract} refreshBoard(update : StatusUpdate) : void
+}
  abstract class ReportListener <<control>> {
   +{abstract} showError(message : String)
  }
- class ClientAuthController <<control>> {
-  +login(ip : String, port : int, username : String, password : String)
-  +logout()
- }
+class ClientAuthController <<control>> {
+  +login(ip : String, port : int) : CompletableFuture<EnhancedClient>
+  +logout() : void
+}
  class ClientIncidentController <<control>> {
   +openIncident(name : String, type : IncidentType, location : Location)
   +addTask(incidentId : int, task : Task)
@@ -88,15 +90,16 @@ skinparam linetype ortho
   +requestCancelImpact(taskId : int)
   +cancelTask(taskId : int)
   +reportCompletion(taskId : int)
-  +onTaskResponse(response : Response)
+  +onTaskResponse(response : MessageEnvelope)
   +onPush(type : PushType, update : StatusUpdate)
  }
- class ClientResourceController <<control>> {
-  +updateEquipment(equipmentId : int, status : ResourceStatus, stationId : int)
+class ClientResourceController <<control>> {
+  +loadResources() : CompletableFuture<StatusUpdate>
+  +updateEquipment(equipmentId : int, status : ResourceStatus, stationId : int) : CompletableFuture<MessageEnvelope>
   +updateAvailability(personnelId : int, status : ResourceStatus)
   +startShift(ready : boolean)
   +reportFault(equipmentId : int)
- }
+}
  class ClientAdminController <<control>> {
   +saveUser(user : User)
   +loadData(filePath : String)
@@ -106,12 +109,17 @@ skinparam linetype ortho
  class ClientReportController <<control>> {
   +requestSlaReport(month : YearMonth)
   +requestUtilizationReport(month : YearMonth)
-  +onReportResponse(response : Response)
+  +onReportResponse(response : MessageEnvelope)
  }
- class EnhancedClient <<control>> {
-  +sendRequest(action : ActionType, payload : Object)
-  #handleMessageFromServer(msg : Object)
- }
+class EnhancedClient <<control>> {
+  +connect() : void
+  +disconnect() : void
+  +sendRequest(action : Enum<?>, payload : Serializable) : CompletableFuture<MessageEnvelope>
+  +onPush(action : Enum<?>, listener : Consumer<MessageEnvelope>) : void
+  +setOnDisconnected(callback : Consumer<String>) : void
+  +sendRequestSync(action : Enum<?>, payload : Serializable, timeoutSeconds : long) : MessageEnvelope
+  #handleMessageFromServer(msg : Object) : void
+}
 
  abstract class Application <<boundary>>
  abstract class AbstractClient <<control>> {
@@ -131,18 +139,35 @@ skinparam linetype ortho
  class ConnectionToClient <<control>> {
   +sendToClient(msg : Object)
  }
- class Connection <<control>> {
+class Connection <<control>> {
   +setAutoCommit(flag : boolean)
   +prepareStatement(sql : String)
   +commit()
   +rollback()
- }
+}
 
- class Request <<entity>> {
-  -action : ActionType
-  -payload : Object
- }
- class Response <<entity>> {
+
+class MessageEnvelope <<entity>> {
+  -action : String
+  -correlationId : String
+  -status : ResponseStatus
+  -payload : Serializable
+  -errorMessage : String
+  +{static} request(action : Enum<?>, payload : Serializable) : MessageEnvelope
+  +{static} ok(request : MessageEnvelope, payload : Serializable) : MessageEnvelope
+  +{static} conflict(request : MessageEnvelope, reason : String) : MessageEnvelope
+  +{static} notFound(request : MessageEnvelope, reason : String) : MessageEnvelope
+  +{static} badRequest(request : MessageEnvelope, reason : String) : MessageEnvelope
+  +{static} error(request : MessageEnvelope, reason : String) : MessageEnvelope
+  +{static} push(action : Enum<?>, payload : Serializable) : MessageEnvelope
+  +isOk() : boolean
+  +isPush() : boolean
+  +isAction(expected : Enum<?>) : boolean
+  +{static} serializableList(items : Collection<T>) : ArrayList<T>
+  +payloadAs(expectedType : Class<T>) : T
+}
+
+class Response <<entity>> {
   -ok : boolean
   -data : Object
   -errorMessage : String
@@ -157,15 +182,16 @@ skinparam linetype ortho
   INCIDENT_UPDATED
   REPLACEMENT_REQUIRED
  }
-
- class ServerApp <<boundary>> {
-  +start(stage : Stage)
- }
- class ServerMonitorView <<boundary>> {
-  +clickStartServer(port : int)
-  +showClientStatus(ip : String, host : String, status : ConnectionStatus)
-  +appendLog(message : String)
- }
+class ServerMain <<boundary>> {
+  +start(primaryStage : Stage) : void
+  -parsePort(value : String) : int
+}
+class ServerMonitorView <<boundary>> {
+  +show(stage : Stage, initialPort : int) : void
+  +clickStartServer(port : int) : void
+  +showClientStatus(clientId : String, ip : String, host : String, status : ConnectionStatus) : void
+  +appendLog(message : String) : void
+}
  class ReportScheduler <<boundary>> {
   +onMonthlyTrigger()
   +generateMissedReports()
@@ -174,19 +200,24 @@ skinparam linetype ortho
   -rejectPayment : boolean
   +submitCharge(summary : CostSummary) : SettlementResult
  }
-
- abstract class ServerEventListener <<control>> {
-  +{abstract} showClientStatus(ip : String, host : String, status : ConnectionStatus)
-  +{abstract} appendLog(message : String)
- }
+abstract class ServerEventListener <<control>> {
+  +{abstract} showClientStatus(clientId : String, ip : String, host : String, status : ConnectionStatus) : void
+  +{abstract} appendLog(message : String) : void
+}
  abstract class BillingService <<control>> {
   +{abstract} submitCharge(summary : CostSummary) : SettlementResult
  }
- class CrisisSyncServer <<control>> {
-  #handleMessageFromClient(request : Object, connection : ConnectionToClient)
-  #clientConnected(client : ConnectionToClient)
-  #clientDisconnected(client : ConnectionToClient)
- }
+class CrisisSyncServer <<control>> {
+  -handleGetResources(request : MessageEnvelope, client : ConnectionToClient) : MessageEnvelope
+  -handleUpdateEquipment(request : MessageEnvelope, client : ConnectionToClient) : MessageEnvelope
+  #onClientConnected(clientId : String, client : ConnectionToClient) : void
+  #onClientDisconnected(clientId : String, client : ConnectionToClient, reason : String) : void
+  #serverStarted() : void
+  #serverStopped() : void
+  -who(client : ConnectionToClient) : String
+  -workstationNumber(client : ConnectionToClient) : int
+  -log(text : String) : void
+}
  class AuthenticationController <<control>> {
   +login(username : String, password : String) : Response
   +logout(userId : int)
@@ -231,12 +262,13 @@ skinparam linetype ortho
  class NearestAvailableStrategy <<control>> {
   +rankCandidates(candidates : List, target : Location) : List
  }
- class ResourceController <<control>> {
-  +updateEquipment(equipmentId : int, status : ResourceStatus, stationId : int, officerId : int) : Response
+class ResourceController <<control>> {
+  +getAllResources() : List<Equipment>
+  +updateEquipment(equipmentId : int, status : ResourceStatus, stationId : int, officerId : int) : ReservationResult
   +updateAvailability(personnelId : int, status : ResourceStatus, officerId : int) : Response
   +startShift(personnelId : int, ready : boolean) : Response
   +reportFault(equipmentId : int, reporterId : int) : Response
- }
+}
  class SettlementController <<control>> {
   +calculateCosts(incidentId : int) : CostSummary
   +settleIncident(incidentId : int) : SettlementResult
@@ -246,7 +278,7 @@ skinparam linetype ortho
   +getIncidentHistory(incidentId : int) : IncidentHistory
  }
  class ReportController <<control>> {
-  +handleReportRequest(request : Request, userRole : UserRole) : Response
+  +handleReportRequest(request : MessageEnvelope, userRole : UserRole) : MessageEnvelope
   +getOrGenerateReport(type : ReportType, month : YearMonth) : Report
  }
  class ReportGeneratorFactory <<control>> {
@@ -266,9 +298,9 @@ skinparam linetype ortho
  }
 
  class TransactionManager <<control>> {
-  +beginTransaction()
-  +commit()
-  +rollback()
+  +beginTransaction() : void
+  +commit() : void
+  +rollback() : void
  }
  class UserDAO <<control>> {
   +findByUsername(username : String) : User
@@ -288,13 +320,14 @@ skinparam linetype ortho
   +findNonFinalDependents(taskId : int) : List
   +promoteReadyDependents(taskId : int)
  }
- class ResourceDAO <<control>> {
-  +findAvailableResources() : List
+class ResourceDAO <<control>> {
+  +findAllResources() : List<Equipment>
   +lockResource(resourceId : int) : Resource
+  +updateResource(resource : Resource) : void
+  +findAvailableResources() : List
   +reserveResources(resourceIds : List, taskId : int)
   +releaseResources(taskId : int)
-  +updateResource(resource : Resource)
- }
+}
  class ReportDAO <<control>> {
   +findReport(type : ReportType, month : YearMonth) : Report
   +saveReport(report : Report)
@@ -344,22 +377,24 @@ skinparam linetype ortho
   +ResourceBundle(taskId : int, resources : List)
   +validate() : boolean
  }
- abstract class Resource <<entity>> {
+abstract class Resource <<entity>> {
   -resourceId : int
   -status : ResourceStatus
+  -version : int
   +isAvailable() : boolean
- }
+}
  class Personnel <<entity>> {
   -name : String
   -role : PersonnelRole
   -hourlyCost : double
  }
- class Equipment <<entity>> {
+class Equipment <<entity>> {
   -type : EquipmentType
+  -currentStationId : int
   -engineHours : int
-  -hourlyCost : double
   -lastStatusUpdate : LocalDateTime
- }
+  -hourlyCost : double
+}
  class Location <<entity>> {
   -latitude : double
   -longitude : double
@@ -391,10 +426,9 @@ skinparam linetype ortho
   -unavailableResourceIds : List
   -message : String
  }
- class StatusUpdate <<entity>> {
-  -tasks : List
-  -resources : List
- }
+class StatusUpdate <<entity>> {
+  -resources : List<Equipment>
+}
  class AuditLogEntry <<entity>> {
   -action : ActionType
   -targetId : int
@@ -421,6 +455,7 @@ skinparam linetype ortho
   +addEntry(entry : SlaEntry)
  }
  class SlaEntry <<entity>> {
+  +SlaEntry(type : IncidentType, averageDuration : Duration, incidentCount : int)
   -incidentType : IncidentType
   -averageDuration : Duration
   -incidentCount : int
@@ -433,6 +468,8 @@ skinparam linetype ortho
   -utilizationPercent : double
  }
  enum ActionType {
+  GET_RESOURCES
+  UPDATE_EQUIPMENT
   LOGIN
   LOGOUT
   OPEN_INCIDENT
@@ -447,7 +484,6 @@ skinparam linetype ortho
   GET_CANCEL_IMPACT
   CANCEL_TASK
   COMPLETE_TASK
-  UPDATE_EQUIPMENT
   UPDATE_AVAILABILITY
   START_SHIFT
   REPORT_FAULT
@@ -483,6 +519,7 @@ skinparam linetype ortho
  enum ResourceStatus {
   AVAILABLE
   RESERVED
+  OUT_OF_SERVICE
   UNAVAILABLE
   FAULTY
  }
@@ -517,15 +554,73 @@ skinparam linetype ortho
   DISCONNECTED
  }
 
-' ===== Generalization (the only arrow) =====
-Application <|-- ClientApp
-Application <|-- ServerApp
+
+class ClientLauncher <<boundary>> {
+  +{static} main(args : String[]) : void
+}
+class ServerLauncher <<boundary>> {
+  +{static} main(args : String[]) : void
+}
+class DatabaseConfig <<control>> {
+  +{static} configurePassword(password : String) : void
+  +{static} getConnection() : Connection
+}
+abstract class EnhancedServer <<control>> {
+  #registerHandler(action : Enum<?>, handler : RequestHandler) : void
+  #handleMessageFromClient(msg : Object, client : ConnectionToClient) : void
+  #onClientConnected(clientId : String, client : ConnectionToClient) : void
+  #onClientDisconnected(clientId : String, client : ConnectionToClient, reason : String) : void
+  +getSessionManager() : ClientSessionManager
+}
+
+
+interface RequestHandler <<control>> {
+  +handle(request : MessageEnvelope, client : ConnectionToClient) : MessageEnvelope
+}
+class ClientSessionManager <<control>> {
+  +broadcast(message : MessageEnvelope) : int
+  +registerClient(client : ConnectionToClient) : String
+  +unregisterClient(client : ConnectionToClient) : void
+  +joinGroup(groupName : String, client : ConnectionToClient) : void
+  +leaveGroup(groupName : String, client : ConnectionToClient) : void
+  +sendToGroup(groupName : String, message : MessageEnvelope) : int
+  +sendToClient(clientId : String, message : MessageEnvelope) : boolean
+  +sendToClient(client : ConnectionToClient, message : MessageEnvelope) : boolean
+  +getClientId(client : ConnectionToClient) : String
+  +getConnectedCount() : int
+  +getGroupSize(groupName : String) : int
+}
+enum ResponseStatus {
+  OK
+  CONFLICT
+  NOT_FOUND
+  BAD_REQUEST
+  ERROR
+}
+
+
+' ===== Generalization (the only visible arrow) =====
+Application <|-- ClientMain
+Application <|-- ServerMain
 AbstractClient <|-- EnhancedClient
-AbstractServer <|-- CrisisSyncServer
+AbstractServer <|-- EnhancedServer
+EnhancedServer <|-- CrisisSyncServer
+EnhancedServer "1" -- "1" ClientSessionManager : manages
+EnhancedServer "1" -- "0..*" RequestHandler : routes to
 TaskListener <|-- DispatcherDashboardView
 TaskListener <|-- FieldCommanderView
 TaskListener <|-- FieldCrewView
 TaskListener <|-- LogisticsView
+
+note right of TaskListener
+  Observer pattern (prototype):
+  ClientResourceController receives server push
+  RESOURCES_UPDATED via EnhancedClient.onPush;
+  it notifies the TaskListener callback.
+  LogisticsView implements refreshBoard to update
+  the JavaFX table on the UI thread.
+  Supports live synchronization across clients.
+end note
 ReportListener <|-- SlaReportView
 ReportListener <|-- UtilizationReportView
 ServerEventListener <|-- ServerMonitorView
@@ -539,7 +634,7 @@ Report <|-- SlaReport
 Report <|-- UtilizationReport
 
 ' ===== Boundary - Control =====
-ClientApp "1" -- "1" LoginView : opens
+LogisticsView "1" -- "1" ClientAuthController : uses
 LoginView "1" -- "1" ClientAuthController : uses
 DispatcherDashboardView "1" -- "1" ClientIncidentController : uses
 DispatcherDashboardView "1" -- "1" ClientTaskController : uses
@@ -551,6 +646,7 @@ AdminView "1" -- "1" ClientAdminController : uses
 SlaReportView "1" -- "1" ClientReportController : uses
 UtilizationReportView "1" -- "1" ClientReportController : uses
 ClientTaskController "1" -- "0..*" TaskListener : notifies
+ClientResourceController "1" -- "0..*" TaskListener : notifies
 ClientReportController "1" -- "0..*" ReportListener : notifies
 
 ' ===== Client networking =====
@@ -562,11 +658,10 @@ ClientAdminController "1" -- "1" EnhancedClient : sends through
 ClientReportController "1" -- "1" EnhancedClient : sends through
 EnhancedClient "0..*" -- "1" CrisisSyncServer : connects to
 AbstractServer "1" *-- "0..*" ConnectionToClient : holds
-EnhancedClient "1" -- "0..*" Request : sends
-CrisisSyncServer "1" -- "0..*" Response : returns
+EnhancedClient "1" -- "0..*" MessageEnvelope : sends
+CrisisSyncServer "1" -- "0..*" MessageEnvelope : returns
 
 ' ===== Server routing =====
-ServerApp "1" -- "1" ServerMonitorView : opens
 ServerMonitorView "1" -- "1" CrisisSyncServer : controls
 CrisisSyncServer "1" -- "0..1" ServerEventListener : notifies
 CrisisSyncServer "1" -- "1" AuthenticationController : authorizes with
@@ -598,6 +693,9 @@ TaskController "1" -- "1" ResourceDAO : releases through
 ReservationController "1" -- "1" TaskDAO : updates
 ReservationController "1" -- "1" ResourceDAO : locks through
 ResourceController "1" -- "1" ResourceDAO : updates
+ResourceController "1" -- "1" TransactionManager : runs in
+ResourceController "1" -- "1" DatabaseConfig : gets connection from
+DatabaseConfig "1" -- "0..*" Connection : creates
 SettlementController "1" -- "1" SettlementDAO : records
 SettlementController "1" -- "1" IncidentDAO : reads
 HistoryController "1" -- "1" IncidentDAO : reads

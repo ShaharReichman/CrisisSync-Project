@@ -8,6 +8,7 @@ import common.protocol.PushType;
 import il.ac.braude.ocsfplus.protocol.MessageEnvelope;
 import il.ac.braude.ocsfplus.server.EnhancedServer;
 import ocsf.server.ConnectionToClient;
+import server.dao.DatabaseConfig;
 
 import java.net.InetAddress;
 import java.time.LocalTime;
@@ -38,6 +39,16 @@ public class CrisisSyncServer extends EnhancedServer {
         this.listener = listener;
         registerHandler(ActionType.GET_RESOURCES, this::handleGetResources);
         registerHandler(ActionType.UPDATE_EQUIPMENT, this::handleUpdateEquipment);
+    }
+
+    /**
+     * Passes the database password entered by the server operator to the data layer.
+     * Called once at startup, so the server screen (boundary) never accesses server.dao directly.
+     *
+     * @param password the MySQL password typed in the startup dialog
+     */
+    public static void configureDatabase(String password) {
+        DatabaseConfig.configurePassword(password);
     }
 
     // ---------------- Request handlers ----------------

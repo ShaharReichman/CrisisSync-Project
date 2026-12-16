@@ -11,7 +11,7 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
-import server.dao.DatabaseConfig;
+import server.control.CrisisSyncServer;
 
 /** The server JavaFX application: collects startup configuration and opens the monitor screen. */
 public class ServerMain extends Application {
@@ -59,7 +59,7 @@ public class ServerMain extends Application {
             return;
         }
 
-        DatabaseConfig.configurePassword(configuration.get().password());
+        CrisisSyncServer.configureDatabase(configuration.get().password());
         new ServerMonitorView().show(primaryStage, configuration.get().port());
     }
 

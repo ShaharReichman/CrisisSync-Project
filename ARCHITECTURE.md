@@ -64,7 +64,7 @@ classes (see section 4).
 ### Running the prototype (4 stations)
 
 1. On the server computer, create the schema in MySQL Workbench by running
-   `../db/schema.sql` (database `crisissync_proto`, table `Equipment`).
+   `db/schema.sql` (database `crisissync_proto`, table `Equipment`).
 2. Run `java -jar G05_Prototype_Server.jar`, enter the MySQL password and port
    (default 5555), and click **Start Server**. The monitor shows the server IP.
 3. On each of the three client computers, run `java -jar G05_Prototype_Client.jar`
@@ -77,15 +77,15 @@ classes (see section 4).
 
 ### 3.1 Activity Diagram — Process 1: Reserve Resource Bundle for Task
 
-![Activity diagram - resource reservation](../other%20files/activity_process1_reservation.PNG)
+![Activity diagram - resource reservation](other%20files/activity_process1_reservation.PNG)
 
 ### 3.2 Activity Diagram — Process 2: Generate and View SLA Report
 
-![Activity diagram - SLA report](../other%20files/activity_process2_sla_report.png)
+![Activity diagram - SLA report](other%20files/activity_process2_sla_report.png)
 
 ### 3.3 ECB Class Diagram
 
-![ECB class diagram](../other%20files/ECB_Class_Diagram.png)
+![ECB class diagram](other%20files/ECB_Class_Diagram.png)
 
 ### 3.4 Sequence Diagram 1 — Reserve Resource Bundle (incl. Race Condition, Cancellation, Completion)
 

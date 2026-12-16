@@ -49,6 +49,13 @@ public class ServerMonitorView extends ServerEventListener {  // extends ServerE
     private TextField portField;
     private Button startButton;
 
+    /**
+     * Builds and shows the monitor window: server IP and port, the Start Server button,
+     * the connected-clients table and the live log. Closing the window stops the server.
+     *
+     * @param stage       the JavaFX window to show the screen in
+     * @param initialPort the port entered in the startup dialog, shown in the port field
+     */
     public void show(Stage stage, int initialPort) {
         Label header = new Label("CrisisSync - Central Server Monitor");
         header.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
@@ -115,7 +122,12 @@ public class ServerMonitorView extends ServerEventListener {  // extends ServerE
         stage.show();
     }
 
-    /** "Start Server" button: starts listening for clients on the given port. */
+    /**
+     * "Start Server" button: creates the CrisisSync server and starts listening for clients.
+     * If the port is busy or invalid, the error is shown and the button stays enabled.
+     *
+     * @param port the TCP port to listen on
+     */
     public void clickStartServer(int port) {
         try {
             server = new CrisisSyncServer(port, this);  // create the OCSF server and give it this screen as the listener
@@ -131,6 +143,15 @@ public class ServerMonitorView extends ServerEventListener {  // extends ServerE
 
     // ---------------- ServerEventListener (called from server threads) ----------------
 
+    /**
+     * Adds a new client row or updates an existing one in the connected-clients table.
+     * Called on a server thread, so the change runs on the JavaFX thread with Platform.runLater.
+     *
+     * @param clientId the client id, for example "CLIENT-2"
+     * @param ip       the client's IP address
+     * @param host     the client's host name
+     * @param status   CONNECTED or DISCONNECTED
+     */
     @Override
     public void showClientStatus(String clientId, String ip, String host, ConnectionStatus status) {  // called by the server when a client connects or disconnects
         String[] row = {clientId, ip, host, status.name()};
@@ -145,6 +166,12 @@ public class ServerMonitorView extends ServerEventListener {  // extends ServerE
         });
     }
 
+    /**
+     * Adds one line to the concurrency and audit log and scrolls to it.
+     * Called on a server thread, so the change runs on the JavaFX thread with Platform.runLater.
+     *
+     * @param message the time-stamped log line
+     */
     @Override
     public void appendLog(String message) {  // called by the server for every log message
         Platform.runLater(() -> {
@@ -155,12 +182,20 @@ public class ServerMonitorView extends ServerEventListener {  // extends ServerE
 
     // ---------------- Helpers ----------------
 
+    /**
+     * Creates a table column that shows one cell of each client row.
+     *
+     * @param title the column header
+     * @param index the position of the value in the row array
+     * @return the new column
+     */
     private TableColumn<String[], String> column(String title, int index) {
         TableColumn<String[], String> col = new TableColumn<>(title);
         col.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue()[index]));  // read one array cell per column
         return col;
     }
 
+    /** Stops the server and closes all client connections, if the server was started. */
     private void stopServer() {
         if (server != null) {
             try {
@@ -171,6 +206,12 @@ public class ServerMonitorView extends ServerEventListener {  // extends ServerE
         }
     }
 
+    /**
+     * Shows the server status next to the Start Server button.
+     *
+     * @param text the status text
+     * @param ok   true shows the text in green (running), false in red (stopped or error)
+     */
     private void setStatus(String text, boolean ok) {
         statusLabel.setText(text);
         statusLabel.setStyle(ok
@@ -178,6 +219,11 @@ public class ServerMonitorView extends ServerEventListener {  // extends ServerE
                 : "-fx-text-fill: #b91c1c; -fx-font-weight: bold;");
     }
 
+    /**
+     * Returns this computer's IP address, which the clients type in on their login screen.
+     *
+     * @return the local IP address, or "unknown" if it cannot be found
+     */
     private String localIp() {
         try {
             return InetAddress.getLocalHost().getHostAddress();  // local IP address of this computer

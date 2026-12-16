@@ -9,9 +9,15 @@ import javafx.application.Application;
  */
 public final class ServerLauncher {
 
+    /** Not instantiated: the class only holds main(). */
     private ServerLauncher() {
     }
 
+    /**
+     * Starts the server JavaFX application (ServerMain).
+     *
+     * @param args command-line arguments, passed on to JavaFX
+     */
     public static void main(String[] args) {
         Application.launch(ServerMain.class, args);
     }

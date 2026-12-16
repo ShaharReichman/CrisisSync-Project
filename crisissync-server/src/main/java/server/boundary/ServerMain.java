@@ -16,6 +16,12 @@ import server.control.CrisisSyncServer;
 /** The server JavaFX application: collects startup configuration and opens the monitor screen. */
 public class ServerMain extends Application {  // JavaFX application of the server JAR
 
+    /**
+     * Shows the startup dialog for the MySQL password and the server port, passes the password
+     * to the control layer and opens the server monitor screen. Cancel closes the application.
+     *
+     * @param primaryStage the main JavaFX window, reused by the monitor screen
+     */
     @Override
     public void start(Stage primaryStage) {
         Dialog<ServerConfiguration> dialog = new Dialog<>();  // startup dialog for the SQL password and the port
@@ -63,6 +69,13 @@ public class ServerMain extends Application {  // JavaFX application of the serv
         new ServerMonitorView().show(primaryStage, configuration.get().port());  // open the monitor screen with the chosen port
     }
 
+    /**
+     * Checks the port typed in the dialog.
+     *
+     * @param value the text from the port field
+     * @return the port number
+     * @throws IllegalArgumentException if the text is not a number between 1 and 65535
+     */
     private int parsePort(String value) {
         try {
             int port = Integer.parseInt(value.trim());
@@ -75,5 +88,11 @@ public class ServerMain extends Application {  // JavaFX application of the serv
         }
     }
 
+    /**
+     * The two values entered in the startup dialog.
+     *
+     * @param password the MySQL password
+     * @param port     the server port
+     */
     private record ServerConfiguration(String password, int port) { }  // holds the two values entered in the dialog
 }

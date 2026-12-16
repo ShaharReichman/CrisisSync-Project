@@ -34,6 +34,13 @@ public class CrisisSyncServer extends EnhancedServer {
     /** IP address of every client, kept so it can still be shown after the client disconnects. */
     private final Map<String, String[]> clientAddresses = new ConcurrentHashMap<>();
 
+    /**
+     * Creates the server and registers one request handler for every client action type.
+     * The server does not accept clients until {@code listen()} is called.
+     *
+     * @param port     the TCP port the server listens on (entered by the operator, default 5555)
+     * @param listener the server screen that receives connection events and log lines (Observer)
+     */
     public CrisisSyncServer(int port, ServerEventListener listener) {
         super(port);
         this.listener = listener;
@@ -53,14 +60,31 @@ public class CrisisSyncServer extends EnhancedServer {
 
     // ---------------- Request handlers ----------------
 
-    /** READ: sends the full equipment table to the requesting client. */
+    /**
+     * READ: sends the full equipment table to the requesting client.
+     *
+     * @param request the GET_RESOURCES request envelope
+     * @param client  the connection of the requesting client
+     * @return an OK response with the current equipment list
+     * @throws Exception if the database cannot be read
+     */
     private MessageEnvelope handleGetResources(MessageEnvelope request, ConnectionToClient client) throws Exception {
         List<Equipment> resources = resourceController.getAllResources();
         log(who(client) + " READ: SELECT * FROM Equipment -> " + resources.size() + " rows");
         return MessageEnvelope.ok(request, new StatusUpdate(resources));
     }
 
-    /** WRITE: tries to update one item; on success pushes the new state to everyone. */
+    /**
+     * WRITE: tries to update one equipment item inside a locked transaction.
+     * On success, the new state is pushed to ALL connected clients with
+     * {@code sendToAllClients(...)} (RESOURCES_UPDATED), so every screen refreshes without polling.
+     * On a conflict, only the requesting client gets a CONFLICT response.
+     *
+     * @param request the UPDATE_EQUIPMENT request envelope; its payload is the requested Equipment
+     * @param client  the connection of the requesting client
+     * @return OK with the new state, CONFLICT if the item is already taken, or BAD_REQUEST if data is missing
+     * @throws Exception if the database cannot be updated
+     */
     private MessageEnvelope handleUpdateEquipment(MessageEnvelope request, ConnectionToClient client)
             throws Exception {
         Equipment requested = request.payloadAs(Equipment.class);
@@ -90,6 +114,13 @@ public class CrisisSyncServer extends EnhancedServer {
 
     // ---------------- Connection monitoring ----------------
 
+    /**
+     * Called by the OCSF layer when a new client connects.
+     * Stores the client's IP address and host name and shows the client as CONNECTED on the server screen.
+     *
+     * @param clientId the id given by the session manager, for example "CLIENT-2"
+     * @param client   the new client connection
+     */
     @Override
     protected void onClientConnected(String clientId, ConnectionToClient client) {
         InetAddress address = client.getInetAddress();
@@ -100,6 +131,14 @@ public class CrisisSyncServer extends EnhancedServer {
         log(clientId + " (" + ip + ") CONNECTED, host " + host);
     }
 
+    /**
+     * Called by the OCSF layer when a client disconnects or its connection fails.
+     * Shows the client as DISCONNECTED, using the address saved when it connected.
+     *
+     * @param clientId the id of the client that disconnected
+     * @param client   the closed client connection
+     * @param reason   why the connection ended
+     */
     @Override
     protected void onClientDisconnected(String clientId, ConnectionToClient client, String reason) {
         String[] address = clientAddresses.getOrDefault(clientId, new String[]{"unknown", "unknown"});
@@ -107,6 +146,11 @@ public class CrisisSyncServer extends EnhancedServer {
         log(clientId + " (" + address[0] + ") DISCONNECTED (" + reason + ")");
     }
 
+    /**
+     * Called by OCSF when the server starts listening.
+     * Also checks the database connection once, so a wrong password or a stopped MySQL
+     * is shown on the server screen immediately.
+     */
     @Override
     protected void serverStarted() {
         log("Server started, listening on port " + getPort());
@@ -118,6 +162,7 @@ public class CrisisSyncServer extends EnhancedServer {
         }
     }
 
+    /** Called by OCSF when the server stops accepting new clients. */
     @Override
     protected void serverStopped() {
         log("Server stopped listening for new clients");
@@ -142,6 +187,11 @@ public class CrisisSyncServer extends EnhancedServer {
         }
     }
 
+    /**
+     * Writes one time-stamped line to the console and to the server screen's log.
+     *
+     * @param text the event to log
+     */
     private void log(String text) {
         String line = "[" + LocalTime.now().format(TIME) + "] " + text;
         System.out.println(line);

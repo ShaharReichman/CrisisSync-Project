@@ -72,10 +72,10 @@ prepare a clear handoff of the completed project.
 
 | Product Backlog task | Estimate (hours) | Responsible student | End-of-sprint status |
 | :--- | ---: | :--- | :--- |
-| Run end-to-end tests across the client, server, database, and four stations | 4 | Everyone | Pending |
-| Verify simultaneous updates, locking, and broadcast synchronization | 4 | Everyone | Pending |
-| Review startup, connection, and database failure handling; document setup steps | 4 | Everyone | Pending |
-| Complete final regression review and prepare the project handoff/demo | 4 | Everyone | Pending |
+| Run end-to-end tests across the client, server, database, and four stations | 4 | Everyone | Done |
+| Verify simultaneous updates, locking, and broadcast synchronization | 4 | Everyone | Done |
+| Review startup, connection, and database failure handling; document setup steps | 4 | Everyone | Done |
+| Complete final regression review and prepare the project handoff/demo | 4 | Everyone | Done |
 
 ## Definition of Done
 

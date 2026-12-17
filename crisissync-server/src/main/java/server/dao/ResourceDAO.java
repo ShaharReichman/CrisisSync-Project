@@ -15,9 +15,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Data Access Object for resources (class diagram: ResourceDAO).
- * All SQL on the Equipment table lives here. It queries through the connection it receives,
- * so it takes part in the transaction of that connection (see TransactionManager).
+ * Data Access Object for equipment resources.
+ * Handles database queries, row locking and updates.
+ * Uses the provided JDBC connection to participate in transactions.
  */
 public class ResourceDAO {
 
@@ -37,11 +37,22 @@ public class ResourceDAO {
 
     private final Connection connection;
 
+    /**
+     * Creates a DAO using the provided database connection.
+     *
+     * @param connection the JDBC connection used for database operations
+     */
     public ResourceDAO(Connection connection) {
+
         this.connection = connection;
     }
 
-    /** Returns all resources (the full equipment table), ordered by id. */
+    /**
+     * Retrieves all equipment records ordered by equipment ID.
+     *
+     * @return the list of equipment records
+     * @throws SQLException if the query fails
+     */
     public List<Equipment> findAllResources() throws SQLException {
         List<Equipment> result = new ArrayList<>();
         try (PreparedStatement ps = connection.prepareStatement(SELECT_ALL);
@@ -54,9 +65,12 @@ public class ResourceDAO {
     }
 
     /**
-     * Locks one resource row with SELECT ... FOR UPDATE and returns it.
-     * If another transaction holds the lock, this call waits until it is released.
-     * Must be called inside a transaction. Returns null if the resource does not exist.
+     * Locks an equipment row using SELECT FOR UPDATE.
+     * The lock is held until the transaction commits or rolls back.
+     *
+     * @param resourceId the ID of the equipment to lock
+     * @return the locked resource, or null if it does not exist
+     * @throws SQLException if the query or locking operation fails
      */
     public Resource lockResource(int resourceId) throws SQLException {
         try (PreparedStatement ps = connection.prepareStatement(LOCK_ROW)) {
@@ -67,7 +81,13 @@ public class ResourceDAO {
         }
     }
 
-    /** Saves the new status and station of a resource, and raises its version by 1. */
+    /**
+     * Updates the equipment status and station, and increments its version.
+     *
+     * @param resource the equipment resource to update
+     * @throws SQLException if the update fails
+     * @throws IllegalArgumentException if the resource is not equipment
+     */
     public void updateResource(Resource resource) throws SQLException {
         if (!(resource instanceof Equipment equipment)) {
             throw new IllegalArgumentException("The prototype stores only equipment resources.");
@@ -76,10 +96,22 @@ public class ResourceDAO {
             ps.setString(1, equipment.getStatus().getDbValue());
             ps.setInt(2, equipment.getCurrentStationId());
             ps.setInt(3, equipment.getResourceId());
-            ps.executeUpdate();
+            int updatedRows = ps.executeUpdate();
+
+            if (updatedRows != 1) {
+                throw new SQLException(
+                        "Expected to update exactly one equipment row, but updated " + updatedRows);
+            }
         }
     }
 
+    /**
+     * Converts a database result row into an Equipment object.
+     *
+     * @param rs the result set positioned at the current row
+     * @return the equipment object created from the row
+     * @throws SQLException if a column cannot be read
+     */
     private Equipment mapRow(ResultSet rs) throws SQLException {
         Timestamp ts = rs.getTimestamp("last_status_update");
         LocalDateTime lastUpdate = (ts != null) ? ts.toLocalDateTime() : null;

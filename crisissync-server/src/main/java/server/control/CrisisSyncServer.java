@@ -27,10 +27,10 @@ import java.util.concurrent.ConcurrentHashMap;
 public class CrisisSyncServer extends EnhancedServer {
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
-
+    /** Handles resource-related business operations. */
     private final ResourceController resourceController = new ResourceController();
+    /** Receives server events and forwards them to the monitoring UI. */
     private final ServerEventListener listener;
-
     /** IP address of every client, kept so it can still be shown after the client disconnects. */
     private final Map<String, String[]> clientAddresses = new ConcurrentHashMap<>();
 
@@ -177,7 +177,14 @@ public class CrisisSyncServer extends EnhancedServer {
         return (clientId != null ? clientId : "UNKNOWN-CLIENT") + " (" + (address != null ? address[0] : "?") + ")";
     }
 
-    /** The prototype has no user login, so the client workstation number (CLIENT-3 -> 3) acts as the officer id. */
+    /**
+     * Extracts the workstation number from the client ID.
+     * In this prototype, CLIENT-3 maps to officer ID 3.
+     * Returns 0 if the client ID cannot be parsed.
+     *
+     * @param client the client connection
+     * @return the workstation number, or 0 if parsing fails
+     */
     private int workstationNumber(ConnectionToClient client) {
         String clientId = getSessionManager().getClientId(client);
         try {

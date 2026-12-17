@@ -25,7 +25,11 @@ public final class DatabaseConfig {
     private DatabaseConfig() {
     }
 
-    /** Supplies the password entered by the server operator at startup. */
+    /**
+     * Configures the database password provided at server startup.
+     *
+     * @param password the MySQL password entered by the server operator
+     */
     public static void configurePassword(String password) {
         DatabaseConfig.password = password;
     }
